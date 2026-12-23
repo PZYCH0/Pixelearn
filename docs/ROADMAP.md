@@ -13,7 +13,7 @@ Gate numbers are our own targets. If a gate fails, fix or change direction; do n
 |---|---|
 | Recover the lost checks into `tests/` with one command | Done 23 Dec 2026, 266 green |
 | The frame: CLAUDE.md, FRAME, ROADMAP, DECISIONS | Done 23 Dec 2026, waiting for the owner's yes |
-| Save the work: private repo, first commit, second copy off this laptop | **Waiting for the owner. Most urgent** |
+| Save the work: private repo, first commit, second copy off this laptop | First commit done on this laptop 23 Dec 2026. **Second copy still missing** |
 | Lawyer: art. 15, company, CNDP (questions in DECISIONS) | Owner |
 | Official texts: note 119X26, phone rules, the academy's circular | Owner |
 | Licence list for sounds, icons, fonts, libraries | Ready to build |
