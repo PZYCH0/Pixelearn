@@ -1,0 +1,37 @@
+const { open, sleep, suite } = require('./common.js');
+const { ok, done } = suite();
+(async () => {
+  const lockLog = [];
+  const { w, d, errs, click, key } = await open({ before: w => {
+    Object.defineProperty(w.navigator, 'wakeLock', { value: { request: async () => { lockLog.push('request'); return { addEventListener() {}, release: async () => lockLog.push('release') }; } } });
+  } });
+  ok(!d.getElementById('splash'), 'splash screen gone after loading');
+  ok(w.getComputedStyle(d.body).overflow === 'hidden', 'the page does not scroll; only the middle area does');
+  ok(lockLog.includes('request'), 'the screen is kept awake while the app is open');
+  const hash = w.location.hash;
+  click(d.querySelector('.node.current')); await sleep(40);
+  ok(!!d.querySelector('.modal'), 'checkpoint card opens');
+  w.history.back(); await sleep(150);
+  ok(!d.querySelector('.modal') && w.location.hash === hash, 'Back closes it and stays on the map');
+  click(d.querySelectorAll('.team:not(.team-board)')[0]); await sleep(40);
+  w.history.back(); await sleep(150);
+  ok(!d.querySelector('.modal'), 'Back closes the points picker');
+  key('t'); await sleep(40); ok(!!d.querySelector('.toolbox'), 'T opens the toolbox');
+  w.history.back(); await sleep(150); ok(!d.querySelector('.toolbox'), 'Back closes the toolbox');
+  key('?'); await sleep(40); ok(d.querySelector('#modalTitle').textContent === 'SHORTCUTS', '? lists the shortcuts');
+  key('Escape'); await sleep(150); ok(!d.querySelector('.modal'), 'Escape closes it');
+  w.QuestToolbox.open('board'); await sleep(30);
+  const ta = d.querySelector('.tb-body textarea');
+  key('c', ta); key('p', ta); await sleep(150);
+  ok(w.location.hash === hash && !!d.querySelector('.toolbox'), 'typing letters in a text box never triggers shortcuts');
+  w.QuestToolbox.close(); await sleep(150);
+  const mapEl = d.querySelector('.saga'), main = d.getElementById('app');
+  main.scrollTop = 777;
+  w.location.hash = '#/leaderboard'; await sleep(150); w.location.hash = '#/world'; await sleep(150);
+  ok(d.querySelector('.saga') === mapEl && main.scrollTop === 777, 'coming back to the map is instant and keeps your place');
+  w.Quest.activeClass().progress[w.Quest.state.units[0].lessons[0].id] = { complete: true, stars: 2, completedAt: new Date().toISOString() };
+  w.location.hash = '#/shop'; await sleep(150); w.location.hash = '#/world'; await sleep(150);
+  ok(d.querySelector('.saga') !== mapEl, 'after progress changes the map is redrawn');
+  ok(errs.length === 0, 'no script errors ' + errs.slice(0, 2).join(' | '));
+  w.close(); done();
+})();

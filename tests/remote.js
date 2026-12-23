@@ -1,0 +1,249 @@
+// Step 4 checks: phone remote end to end (server.py + projector page + phone page).
+// Run with: node --experimental-eventsource remote.js
+const fs = require('fs');
+const { execSync } = require('child_process');
+const { open, sleep, suite } = require('./common.js');
+const { ok, done } = suite();
+const S = __dirname;
+const IP = execSync("hostname -I | awk '{print $1}'").toString().trim();
+const toAB = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+const lesson = toAB(fs.readFileSync(S + '/fixtures/private/lesson5.pptx'));
+
+// jsdom has no fetch/EventSource: lend Node's, resolving relative URLs against the page
+function lend(w) {
+  w.DecompressionStream = DecompressionStream; w.ReadableStream = ReadableStream; w.TextDecoder = TextDecoder;
+  w.URL.createObjectURL = () => 'blob:test'; w.URL.revokeObjectURL = () => {};
+  if (!w.Blob.prototype.arrayBuffer) w.Blob.prototype.arrayBuffer = function () {
+    return new Promise((res) => { const fr = new w.FileReader(); fr.onload = () => res(fr.result); fr.readAsArrayBuffer(this); });
+  };
+  w.fetch = (u, o) => {
+    if (o && o.body && typeof o.body !== 'string' && o.body.byteLength !== undefined) o = Object.assign({}, o, { body: Buffer.from(new Uint8Array(o.body)) });
+    return fetch(new URL(u, w.location.href), o).then(async (r) => {
+      const buf = await r.arrayBuffer();
+      const text = Buffer.from(buf).toString();
+      return { ok: r.ok, status: r.status, json: async () => JSON.parse(text), text: async () => text, arrayBuffer: async () => buf };
+    });
+  };
+  const ES = EventSource;
+  w.EventSource = class extends ES { constructor(u) { super(new URL(u, w.location.href).href); } };
+  w.EventSource.CLOSED = 2;
+  w.__buzz = 0; w.navigator.vibrate = () => { w.__buzz++; return true; };
+  w.__plays = 0;
+  w.HTMLMediaElement.prototype.play = function () { w.__plays++; this._on = true; return Promise.resolve(); };
+  w.HTMLMediaElement.prototype.pause = function () { this._on = false; };
+  Object.defineProperty(w.HTMLMediaElement.prototype, 'paused', { configurable: true, get() { return !this._on; } });
+}
+const until = async (fn, ms = 4000) => { const t = Date.now(); while (Date.now() - t < ms) { if (fn()) return true; await sleep(50); } return false; };
+
+(async () => {
+  await fetch('http://127.0.0.1:3100/api/pair/forget', { method: 'POST' });
+  const P = await open({ url: 'http://127.0.0.1:3100/index.html', before: lend, wait: 800 });
+  const pw = P.w, pd = P.d;
+  ok(await until(() => pw.QuestRemote.available), 'projector finds the Pixelearn server');
+  pw.location.hash = '#/slides'; await sleep(300);
+  await pw.QuestSlides.openFile(new pw.File([new Uint8Array(lesson)], 'Lesson 5.pptx'));
+  await sleep(200); await pw.QuestSlides.whenIdle(); await sleep(200);
+  ok(await until(() => pd.querySelector('.pair-overlay .qr-img')), 'first time presenting: the QR code shows by itself');
+  const url = pd.querySelector('.pair-url').textContent;
+  ok(url.startsWith(`http://${IP}:3100/remote?pair=`), 'QR points to this laptop on the Wi-Fi: ' + url.replace(/pair=.*/, 'pair=…'));
+
+  /* the phone scans */
+  const F = await open({ url, before: lend, wait: 800 });
+  const fw = F.w, fd = F.d;
+  const $ = (id) => fd.getElementById(id);
+  ok(await until(() => fw.localStorage.getItem('pixelearnRemoteToken')), 'phone pairs and keeps a token');
+  ok(!/pair=/.test(fw.location.href), 'the spent code is removed from the phone\'s address bar');
+  ok(await until(() => $('slideNum').textContent === '1 / 14'), 'phone shows the slide number: ' + $('slideNum').textContent);
+  ok(await until(() => !pd.querySelector('.pair-overlay')), 'QR code closes on the projector once the phone is in');
+  ok(await until(() => pw.QuestRemote.connected === 1), 'projector counts 1 phone');
+  ok(/Connected/.test($('status').textContent) && $('teams').children.length === 6, 'phone: connected, 6 teams to give points');
+
+  /* a student photographs the QR and tries later */
+  const X = await open({ url, before: lend, wait: 800 });
+  ok(await until(() => !X.d.getElementById('pairBox').hidden), 'a second phone with the same code is refused');
+  ok(/already used|expired/.test(X.d.getElementById('pairMsg').textContent), 'and is told why');
+  const bad = await fetch(`http://${IP}:3100/api/send?t=madeup`, { method: 'POST', body: '{"cmd":"next"}' });
+  ok(bad.status === 401, 'commands without a real token are refused');
+  X.w.close();
+
+  const P2 = P; void P2;
+  /* the deck reaches the phone: preview, next slide, notes */
+  ok(await until(() => fw.PixelearnRemote.deck && fd.querySelector('#preview .pxs-slide'), 8000), 'phone gets the deck and draws the current slide');
+  ok(fd.querySelector('#nextThumb .pxs-slide'), 'phone shows the next slide');
+  ok(/Table manners/.test(fd.querySelector('#preview').textContent), 'preview is slide 1 (Table manners)');
+
+  /* jump to any slide */
+  F.click($('jump'));
+  ok(await until(() => fd.querySelectorAll('.r-thumb').length === 14), 'All slides: 14 thumbnails');
+  F.click(fd.querySelectorAll('.r-thumb')[5]);
+  ok(await until(() => pw.QuestSlides.index === 5), 'tap thumbnail 6: the projector jumps to slide 6');
+  ok(await until(() => $('slideNum').textContent === '6 / 14' && /REVEAL \(9\)/.test($('nextLabel').textContent)), 'phone: slide 6, 9 to reveal');
+  ok(await until(() => /Listen and circle/.test(fd.querySelector('#preview').textContent)), 'preview follows to slide 6');
+  const hidden = (id) => pd.querySelector(`.slides-stage .pxs-shape[data-id="${id}"]`).style.visibility === 'hidden';
+  F.click($('next'));
+  ok(await until(() => !hidden('48')), 'NEXT reveals the first answer on the projector');
+  ok(await until(() => !$('audio').disabled), 'audio button active on a slide with audio');
+  F.click($('audio'));
+  ok(await until(() => pw.__plays === 1), 'AUDIO plays on the laptop');
+
+  /* attention */
+  fw.PixelearnRemote.send('laser', { x: 0.5, y: 0.5 });
+  ok(await until(() => pd.querySelector('.laser-dot.on')), 'laser: the red dot appears on the projector');
+  fw.PixelearnRemote.send('laser', { off: true });
+  ok(await until(() => !pd.querySelector('.laser-dot.on')), 'lift the finger: the dot goes');
+  F.click($('laser'));
+  ok($('preview').classList.contains('laser') && !$('laserBadge').hidden, 'Laser button turns the preview into a pointer pad');
+  F.click($('laser'));
+  F.click($('black'));
+  ok(await until(() => pd.querySelector('.attention-overlay.black')), 'BLACK SCREEN blanks the projector');
+  ok(await until(() => $('black').classList.contains('on')), 'phone shows black screen is on');
+  F.click($('black'));
+  ok(await until(() => !pd.querySelector('.attention-overlay')), 'tap again: the slide is back');
+  F.click($('eyes'));
+  ok(await until(() => pd.querySelector('.attention-overlay.eyes') && /Eyes on me/.test(pd.querySelector('.attention-overlay').textContent)), 'EYES ON ME fills the projector');
+  F.click($('eyes'));
+  ok(await until(() => !pd.querySelector('.attention-overlay')), '…and goes away');
+  F.click($('msgBtn'));
+  fd.getElementById('msgText').value = 'Open your books at page 23';
+  F.click([...fd.querySelectorAll('#sheetBody .r-btn')].find((b) => /Show/.test(b.textContent)));
+  ok(await until(() => pd.querySelector('.board-overlay') && /page 23/.test(pd.querySelector('.board-text').textContent)), 'MESSAGE shows big on the projector');
+  ok(await until(() => $('msgBtn').classList.contains('on')), 'phone knows a message is up');
+  F.click($('msgBtn'));
+  ok(await until(() => !pd.querySelector('.board-overlay')), 'tap Message again: cleared');
+
+  /* faster points */
+  F.click(fd.querySelector('[data-tab="class"]'));
+  ok(!$('tab-class').hidden && $('tab-slides').hidden, 'Class tab opens');
+  const xp = () => pw.Quest.activeClass().teams.map((t) => t.xp);
+  const before = xp();
+  F.click($('teams').children[1]);
+  ok(await until(() => xp()[1] === before[1] + 1), 'tap a team: +1 straight away');
+  const tb = $('teams').children[2];
+  tb.dispatchEvent(new fw.Event('pointerdown', { bubbles: true }));
+  await sleep(600);
+  ok(!$('sheet').hidden && /Helping/.test($('sheetBody').textContent), 'hold a team: the reasons come up');
+  F.click([...fd.querySelectorAll('#sheetBody button')].find((b) => /Helping/.test(b.textContent)));
+  ok(await until(() => xp()[2] === before[2] + 2), 'Helping others: +2');
+  F.click($('undo'));
+  ok(await until(() => xp()[2] === before[2]), 'UNDO takes the +2 back');
+  ok(await until(() => /Undo|−2/.test($('result').textContent) || /−2/.test($('result').textContent)), 'phone confirms what was undone: ' + $('result').textContent.trim());
+  const b2 = xp();
+  F.click($('allPlus'));
+  ok(await until(() => xp().every((v, i) => v === b2[i] + 1)), '+1 EVERYONE');
+  const lessonBefore = pw.Quest.currentLesson();
+  ok(await until(() => $('lessonTitle').textContent.includes(lessonBefore.lesson.title)), 'phone shows the lesson on the map: ' + $('lessonTitle').textContent);
+  F.click($('lessonDone'));
+  F.click(fd.querySelectorAll('.r-star')[1]);
+  const b3 = xp();
+  F.click([...fd.querySelectorAll('#sheetBody button')].find((b) => /Finish/.test(b.textContent)));
+  ok(await until(() => { const p = pw.Quest.activeClass().progress[lessonBefore.lesson.id]; return p && p.complete && p.stars === 2; }), 'LESSON DONE with 2 stars, from the phone');
+  ok(xp().every((v, i) => v === b3[i] + 5), '…and +5 for every team');
+  ok(await until(() => !$('lessonTitle').textContent.includes(lessonBefore.lesson.title)), 'phone moves on to the next lesson');
+  ok(pw.location.hash.startsWith('#/slides'), 'the projector stays on the slides');
+  F.click(fd.querySelector('[data-route="leaderboard"]'));
+  ok(await until(() => pw.location.hash === '#/leaderboard'), 'CHAMPIONS opens on the projector');
+  ok(await until(() => /BACK TO SLIDES/.test($('nextLabel').textContent)), 'phone NEXT becomes "Back to slides"');
+  F.click($('next'));
+  ok(await until(() => pw.location.hash.startsWith('#/slides') && pw.QuestSlides.index === 5), '…and takes the class back to the same slide');
+
+  /* tools */
+  F.click(fd.querySelector('[data-tab="tools"]'));
+  F.click([...$('timerPresets').children].find((b) => b.textContent === '3 min'));
+  ok(await until(() => pw.QuestToolbox.timerState().running && pw.QuestToolbox.timerState().total === 180), '3 min: the countdown runs on the projector');
+  F.click($('timerPlus'));
+  ok(await until(() => pw.QuestToolbox.timerState().remaining > 200), '+1 MINUTE');
+  ok(await until(() => /^[34]:\d\d$/.test($('timeBig').textContent)), 'phone shows the big countdown: ' + $('timeBig').textContent);
+  pw.QuestToolbox._setRemaining(1);
+  ok(await until(() => /Time is up/.test($('result').textContent), 5000), 'time up: the phone says so');
+  ok(fw.__buzz > 0, '…and vibrates');
+  F.click($('pick'));
+  ok(await until(() => !$('result').hidden && /G\d|[A-Z]/.test($('result').textContent), 6000), 'RANDOM TEAM');
+  F.click($('dice'));
+  ok(await until(() => pw.QuestToolbox.isOpen()), 'DICE rolls on the projector');
+  F.click($('groupsBtn'));
+  fd.getElementById('grpNames').value = 'Amine\nSara\nYoussef\nNora\nKarim\nHiba';
+  fd.getElementById('grpNames').dispatchEvent(new fw.Event('input'));
+  F.click([...fd.querySelectorAll('#grpSize button')].find((b) => b.textContent === 'Pairs'));
+  F.click([...fd.querySelectorAll('#sheetBody button')].find((b) => /Make groups/.test(b.textContent)));
+  ok(await until(() => pw.QuestToolbox.groupsState().length === 3 && pd.querySelectorAll('.group-card').length === 3), 'GROUPS: 6 names in pairs, shown on the projector');
+  ok(!/Amine/.test(fw.localStorage.getItem('pixelearnRemoteToken') + JSON.stringify(Object.assign({}, fw.localStorage))) && !/Amine/.test(pw.localStorage.getItem('pixelearnQuest')), 'names are not saved on the phone or the laptop');
+  F.click($('noise'));
+  ok(await until(() => pd.querySelector('.toolbox') && /Noise|noise/.test(pd.querySelector('.toolbox').textContent)), 'NOISE METER opens on the projector');
+  F.click($('close'));
+  ok(await until(() => !pw.QuestToolbox.isOpen()), 'CLOSE TOOLS');
+
+  /* silly input */
+  const tok = fw.localStorage.getItem('pixelearnRemoteToken');
+  await fetch(`http://${IP}:3100/api/send?t=${tok}`, { method: 'POST', body: JSON.stringify({ cmd: 'award', team: 0, pts: 999 }) });
+  await fetch(`http://${IP}:3100/api/send?t=${tok}`, { method: 'POST', body: JSON.stringify({ cmd: 'all', pts: 500 }) });
+  await sleep(300);
+  ok(xp()[0] < 400, 'silly amounts are ignored');
+  const deckNoToken = await fetch(`http://${IP}:3100/api/deck`);
+  ok(deckNoToken.status === 401, 'the deck is only given to a paired phone');
+  const upload = await fetch(`http://${IP}:3100/api/deck`, { method: 'POST', body: 'x' });
+  ok(upload.status === 403, 'only the laptop itself can share a deck');
+
+  /* mode of work */
+  ok($('workModes').children.length === 3, 'phone: 3 modes of work');
+  F.click(fd.querySelector('#workModes [data-mode=pair]'));
+  ok(await until(() => pd.querySelector('.work-splash') && /Pair work/.test(pd.querySelector('.work-splash').textContent)), 'PAIR WORK shows big on the projector');
+  ok(await until(() => pd.querySelector('.work-badge') && /Pair work/.test(pd.querySelector('.work-badge').textContent)), 'and stays as a sign in the corner');
+  ok(await until(() => fd.querySelector('#workModes [data-mode=pair]').classList.contains('on')), 'phone lights the Pairs button');
+  F.click(fd.querySelector('#workModes [data-mode=group]'));
+  ok(await until(() => pd.querySelectorAll('.work-badge').length === 1 && /Group work/.test(pd.querySelector('.work-badge').textContent)), 'switch to GROUP WORK');
+  F.click(fd.querySelector('#workModes [data-mode=group]'));
+  ok(await until(() => !pd.querySelector('.work-badge')), 'tap again: the sign goes away');
+  pd.dispatchEvent(new pw.KeyboardEvent('keydown', { key: 'w', bubbles: true }));
+  ok(/Individual/.test((pd.querySelector('.work-badge') || {}).textContent || ''), 'W key on the laptop: individual work');
+  pw.WorkMode.set(null);
+
+  /* what a stranger on the same network can open */
+  for (const bad of ['.git/config', 'docs/business-plan.html', 'CLAUDE.md', 'README.md', 'server.py', 'tests/', 'tests/fixtures/private/lesson5.pptx', 'index.html', '', 'assets/', 'assets/..%2f.git/config', 'assets/%2e%2e/server.py']) {
+    const r = await fetch(`http://${IP}:3100/${bad}`);
+    const h = await fetch(`http://${IP}:3100/${bad}`, { method: 'HEAD' });
+    ok(r.status === 404 && h.status === 404, `a phone without pairing cannot open /${bad} (${r.status})`);
+  }
+  for (const good of ['remote', 'styles/remote.css', 'scripts/remote-app.js', 'scripts/slide-render.js', 'scripts/pptx-reader.js', 'assets/vendor/fonts/fonts.css']) {
+    ok((await fetch(`http://${IP}:3100/${good}`)).status === 200, 'the phone still gets /' + good);
+  }
+
+  /* team buttons survive a running timer, so a tap is never lost */
+  const firstTeam = $('teams').children[0];
+  pw.QuestToolbox.setTimerMinutes(1); pw.QuestToolbox.toggleTimer(); await sleep(1800);
+  ok($('teams').children[0] === firstTeam, 'team buttons are not rebuilt while the timer runs');
+  pw.QuestToolbox.toggleTimer();
+
+  /* undo takes back the whole of "+1 everyone" */
+  const u0 = xp();
+  F.click($('allPlus'));
+  ok(await until(() => xp().every((v, i) => v === u0[i] + 1)), '+1 everyone');
+  F.click($('undo'));
+  ok(await until(() => xp().every((v, i) => v === u0[i])), 'Undo takes the point back from every team (' + xp().join() + ' vs ' + u0.join() + ')');
+
+  /* two quick taps: on, then off */
+  F.click($('eyes')); F.click($('eyes')); await sleep(900);
+  ok(!pd.querySelector('.attention-overlay'), 'quick double tap on Eyes on me leaves the slide showing');
+
+  /* the class must see who was picked */
+  F.click($('pick'));
+  ok(await until(() => pd.querySelector('.pick-splash') && /G\d/.test(pd.querySelector('.pick-splash').textContent), 6000), 'the picked team fills the projector');
+
+  /* the server restarts (it keeps the deck in memory only) */
+  const pid = execSync("ss -ltnp 'sport = :3100' | grep -o 'pid=[0-9]*' | head -1 | cut -d= -f2").toString().trim();
+  execSync('kill ' + pid); await sleep(500);
+  execSync(`cd ${S}/.. && PIXELEARN_PORT=3100 nohup python3 server.py > /dev/null 2>&1 &`);
+  let got = 0;
+  for (let i = 0; i < 80 && got !== 200; i++) { await sleep(150); try { got = (await fetch(`http://${IP}:3100/api/deck?t=${tok}`)).status; } catch (e) {} }
+  ok(got === 200, 'after a server restart the laptop sends the slides again by itself (' + got + ')');
+  fw.document.querySelector('[data-tab=slides]') && F.click(fw.document.querySelector('[data-tab=slides]'));
+  ok(await until(() => $('preview').querySelector('.pxs-slide'), 8000), 'and the phone draws the slide again');
+
+  /* forget phones */
+  await fetch('http://127.0.0.1:3100/api/pair/forget', { method: 'POST' });
+  ok(await until(() => !$('pairBox').hidden), 'Forget all phones: the phone is told to scan again');
+  ok(!fw.localStorage.getItem('pixelearnRemoteToken'), 'and drops its token');
+  ok(P.errs.length === 0 && F.errs.length === 0, 'no errors' + (P.errs.concat(F.errs).length ? ': ' + P.errs.concat(F.errs).join(' | ') : ''));
+  pw.QuestToolbox.setTimerMinutes(5);
+  done();
+  process.exit(0);
+})().catch((e) => { console.error(e); process.exit(1); });

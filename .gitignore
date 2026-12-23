@@ -31,3 +31,7 @@ _site/
 .Trashes
 ehthumbs.db
 Thumbs.db
+
+# Tests: real lesson decks stay on this laptop
+tests/fixtures/private/
+__pycache__/

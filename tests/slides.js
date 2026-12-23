@@ -1,0 +1,165 @@
+// Step 1 checks: Pixelearn's own PowerPoint reader + renderer + the Slides screen.
+const fs = require('fs');
+const { open, sleep, suite } = require('./common.js');
+const { ok, done } = suite();
+const S = __dirname;
+const toAB = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+const lesson = toAB(fs.readFileSync(S + '/fixtures/private/lesson5.pptx'));
+const feat = toAB(fs.readFileSync(S + '/fixtures/features.pptx'));
+
+const before = (w) => {
+  w.DecompressionStream = DecompressionStream; w.ReadableStream = ReadableStream;
+  w.TextDecoder = TextDecoder;
+  w.URL.createObjectURL = () => 'blob:test'; w.URL.revokeObjectURL = () => {};
+  if (!w.Blob.prototype.arrayBuffer) w.Blob.prototype.arrayBuffer = function () {
+    return new Promise((res) => { const fr = new w.FileReader(); fr.onload = () => res(fr.result); fr.readAsArrayBuffer(this); });
+  };
+};
+
+(async () => {
+  const { w, d, errs, click, key } = await open({ before });
+  const R = w.PptxReader, SR = w.SlideRender;
+  ok(R && SR && w.QuestSlides, 'reader, renderer and Slides screen are loaded');
+
+  /* ---------- the Lesson 5 deck ---------- */
+  const L = await R.open(lesson);
+  ok(L.slides.length === 14, `lesson deck has 14 slides (got ${L.slides.length})`);
+  ok(Math.round(L.width) === 1280 && Math.round(L.height) === 720, '16:9 deck is 1280 × 720 slide pixels');
+  const s5 = L.slides[4], s6 = L.slides[5];
+  ok(s5.media.length === 1 && s5.media[0].kind === 'audio' && /mp3$/.test(s5.media[0].src) && s5.media[0].url, 'slide 5 audio found inside the file');
+  ok(s6.media.length === 1 && s6.media[0].kind === 'audio', 'slide 6 audio found');
+  const clicks = s6.timing && s6.timing.steps.filter((x) => x.click).length;
+  ok(clicks === 9, `slide 6 has 9 click reveals (got ${clicks})`);
+  const firstClick = s6.timing.steps.find((x) => x.click);
+  ok(firstClick.effects.some((e) => e.cls === 'entr') && firstClick.effects.some((e) => e.cls === 'exit'), 'a click shows the answer and hides the "?" together');
+  const auto = s6.timing.steps.find((x) => !x.click);
+  ok(auto && auto.effects[0].filter === 'wipe(right)' && auto.effects[0].dur === 240000, 'the 4:00 timer bar wipe is read (240 s)');
+  const allText = (sl) => JSON.stringify(sl.shapes.map((x) => x.text && x.text.plain));
+  ok(/Chen chooses chopsticks/.test(allText(L.slides[1])), 'slide 2 text is read');
+  const fonts = new Set();
+  L.slides.forEach((sl) => sl.shapes.forEach((x) => x.text && x.text.paras.forEach((p) => p.runs.forEach((r) => fonts.add(r.font)))));
+  ok(fonts.has('Calibri') && ![...fonts].some((f) => /^\+/.test(f || '')), 'theme fonts resolve to real names (Calibri)');
+  ok(L.slides.every((sl) => sl.shapes.every((x) => x.id)), 'every shape keeps its id (for click reveals later)');
+  const pics = L.slides.flatMap((sl) => sl.shapes.filter((x) => x.kind === 'pic'));
+  ok(pics.length >= 50 && pics.every((p) => p.url), `all ${pics.length} pictures resolve to images`);
+
+  /* ---------- a deck made the PowerPoint way (placeholders, styles, tables) ---------- */
+  const F = await R.open(feat);
+  ok(Math.round(F.width) === 960, '4:3 deck is 960 wide');
+  const f1 = F.slides[0].shapes;
+  const title = f1.find((x) => x.placeholder === 'ctrTitle');
+  const sub = f1.find((x) => x.placeholder === 'subTitle');
+  ok(title && title.x > 0 && title.w > 0, 'title placeholder takes its position from the layout');
+  ok(title && Math.round(title.text.paras[0].runs[0].size) === 59, 'title takes 44 pt from the master text styles');
+  const sc = sub && sub.text.paras[0].runs[0].color;
+  ok(sc && sc.r > 120 && sc.r < 150 && sc.r === sc.g, `subtitle is the theme grey (tint in linear light): ${sc && sc.r}`);
+  const f2 = F.slides[1];
+  const body = f2.shapes.find((x) => x.placeholder === 'obj' || x.placeholder === 'body');
+  const lv = body.text.paras.map((p) => p.level);
+  ok(lv.join(',') === '1,2,3,1,2', `bullet levels read (${lv})`);
+  ok(body.text.paras[0].bullet && body.text.paras[0].bullet.char === '•' && body.text.paras[1].bullet.char === '–', 'bullet characters come from the master');
+  ok(f2.links.some((l) => /youtube\.com/.test(l.url)), 'a YouTube link on the slide is found');
+  const f3 = F.slides[2].shapes.filter((x) => x.kind === 'shape' && !x.placeholder);
+  ok(f3.length === 10, `10 shapes on the shapes slide (got ${f3.length})`);
+  ok(f3.every((x) => x.fill && x.line), 'shapes take fill and outline from the theme style');
+  ok(f3.every((x) => x.shadow), 'shapes take the theme shadow');
+  ok(f3.every((x) => x.text.paras[0].runs[0].color && x.text.paras[0].runs[0].color.r === 255), 'shape text takes the style font colour (white)');
+  ok(f3[2].rot === 20, 'rotation read');
+  ok(f3[3].fill.type === 'grad', 'gradient fill read');
+  const tbl = F.slides[3].shapes.find((x) => x.kind === 'table');
+  ok(tbl && tbl.table.rows.length === 4 && tbl.table.cols.length === 3, 'table: 4 rows × 3 columns');
+  const hdr = tbl.table.rows[0].cells[0], r1 = tbl.table.rows[1].cells[0], r2 = tbl.table.rows[2].cells[0];
+  ok(hdr.fill && hdr.fill.color.b > 150 && hdr.text.paras[0].runs[0].bold && hdr.text.paras[0].runs[0].color.r === 255, 'built-in table style: blue header, white bold text');
+  ok(r1.fill && r2.fill && r1.fill.color.r !== r2.fill.color.r, 'banded rows alternate');
+  ok(r1.borders.r && r1.borders.r.color.r === 255, 'white inner borders');
+  const f5 = F.slides[4].shapes;
+  const grp = f5.find((x) => x.kind === 'group');
+  ok(grp && grp.children.length === 2, 'group with 2 shapes');
+  const cx = f5.find((x) => x.line && x.line.tail);
+  ok(cx && cx.line.tail.type === 'triangle' && Math.round(cx.line.width) === 4, 'connector with arrow head, 3 pt');
+  const pic = f5.find((x) => x.kind === 'pic');
+  ok(pic && Math.abs(pic.crop.l - 0.2) < 0.001 && Math.abs(pic.crop.r - 0.1) < 0.001, 'picture crop read');
+  const num = f5.find((x) => x.text && /Listen/.test(x.text.plain));
+  ok(num && num.text.paras.map((p) => p.bullet.n).join() === '1,2,3', 'numbered list counts 1, 2, 3');
+  const sup = f5.find((x) => x.text && /Superscript/.test(x.text.plain));
+  ok(sup && sup.text.paras[0].runs[1].baseline === 30, 'superscript read');
+  ok(F.slides[5].background.type === 'grad', 'gradient background read');
+
+  /* ---------- renderer ---------- */
+  const el6 = SR.render(L, 5);
+  ok(el6.querySelectorAll('[data-id="48"]').length === 1, 'rendered shapes carry their ids');
+  ok(el6.querySelector('.pxs-media[data-media="audio"]'), 'the audio button is marked as media');
+  ok(/Listen and circle/.test(el6.textContent), 'slide text is real text, not a picture');
+  const elT = SR.render(F, 3);
+  ok(elT.querySelector('table.pxs-table') && elT.querySelectorAll('td').length === 12, 'table renders as a real table');
+  const elN = SR.render(F, 4);
+  const bullets = [...elN.querySelectorAll('.pxs-bullet')].map((b) => b.textContent);
+  ok(bullets.join(' ') === '1. 2. 3.', `numbering labels (${bullets.join(' ')})`);
+  ok(elN.querySelectorAll('.pxs-shape[data-kind="group"] > .pxs-shape').length === 2, 'group children render inside the group');
+
+  /* ---------- the Slides screen ---------- */
+  ok(d.querySelector('#topbar a[href="#/slides"]'), 'top bar has a Slides button');
+  w.location.hash = '#/slides';
+  await sleep(500);
+  ok(/Show your slides/.test(d.querySelector('#app').textContent), 'empty Slides screen invites you to open a deck');
+  const file = new w.File([new Uint8Array(lesson)], 'Lesson 5.pptx');
+  await w.QuestSlides.openFile(file);
+  await sleep(200); await w.QuestSlides.whenIdle(); await sleep(200);
+  const count = () => (d.querySelector('.slides-count') || {}).textContent;
+  ok(count() === '1 / 14', `deck opens on slide 1 (${count()})`);
+  ok(d.querySelector('.slides-stage .pxs-slide'), 'the slide is drawn in the stage');
+  key('ArrowRight'); ok(count() === '2 / 14', 'Right arrow → next slide');
+  key('PageDown'); ok(count() === '3 / 14', 'clicker (Page Down) → next slide');
+  key('ArrowLeft'); ok(count() === '2 / 14', 'Left arrow → previous slide');
+  key('End'); ok(count() === '14 / 14', 'End → last slide');
+  key('ArrowRight'); ok(count() === '14 / 14', 'stays on the last slide');
+  key('Home'); ok(count() === '1 / 14', 'Home → first slide');
+  w.QuestSlides.go(4);
+  ok(/Audio/.test(d.querySelector('.slides-extras').textContent), 'slide 5 shows it has audio');
+  ok(d.querySelector('#teams .team'), 'team bar stays visible on the Slides screen');
+  /* ---------- present mode: reveals, audio, clean screen ---------- */
+  ok(d.body.classList.contains('presenting'), 'presenting: the screen shows only the slide');
+  let plays = 0;
+  w.HTMLMediaElement.prototype.play = function () { plays++; this._on = true; return Promise.resolve(); };
+  w.HTMLMediaElement.prototype.pause = function () { this._on = false; };
+  Object.defineProperty(w.HTMLMediaElement.prototype, 'paused', { configurable: true, get() { return !this._on; } });
+  w.QuestSlides.go(5); await sleep(30);
+  const shape = (id) => d.querySelector(`.slides-stage .pxs-shape[data-id="${id}"]`);
+  const hidden = (id) => shape(id).style.visibility === 'hidden';
+  ok(hidden('48') && !hidden('20'), 'slide 6 opens with the answer hidden and the "?" showing');
+  ok(w.QuestSlides.player.clicksLeft === 9, '9 reveals waiting');
+  key('ArrowRight');
+  ok(!hidden('48') && hidden('20') && count() === '6 / 14', 'next: the first answer appears, its "?" goes, same slide');
+  ok(/8 to reveal/.test(d.querySelector('.slides-extras').textContent), 'the bar counts the reveals left');
+  w.Quest.render(); await sleep(30);
+  ok(!hidden('48') && w.QuestSlides.player.clicksLeft === 8, 'a redraw of the app keeps the reveals');
+  click(shape('6') && d.querySelector('.slides-stage .pxs-media'));
+  ok(plays === 1 && count() === '6 / 14', 'clicking PLAY AUDIO plays the sound, and does not change slide');
+  key('a');
+  ok(plays === 1, 'A pauses it again');
+  key('a');
+  ok(plays === 2, 'A plays it');
+  for (let i = 0; i < 8; i++) key('ArrowRight');
+  ok(count() === '6 / 14' && ['49', '50', '51', '52', '53', '54', '55', '56'].every((id) => !hidden(id)), 'all 9 answers revealed one by one');
+  key('ArrowRight');
+  ok(count() === '7 / 14', 'next after the last reveal goes to the next slide');
+  key('ArrowLeft');
+  ok(count() === '6 / 14' && !hidden('48') && !hidden('56') && w.QuestSlides.player.clicksLeft === 0, 'going back shows slide 6 fully revealed, like PowerPoint');
+  w.Quest.render(); await sleep(30);
+  ok(w.QuestAudio.state().wanted === null, 'no background music while presenting');
+  w.Quest.pickTeam();
+  ok(d.body.classList.contains('peek-teams'), 'random team: the team bar shows for the pick');
+  await sleep(5500);
+  ok(!d.body.classList.contains('peek-teams'), '…and hides again afterwards');
+  key('Escape'); await sleep(300);
+  ok(w.location.hash === '#/world' && !d.body.classList.contains('presenting') && !w.QuestSlides.player, 'Esc stops presenting: back to the map, slide stopped');
+  ok(w.QuestAudio.state().wanted === 'map', 'the map music comes back on the map');
+  w.location.hash = '#/slides'; await sleep(300);
+  ok(d.body.classList.contains('presenting') && count() === '6 / 14', 'back to Slides: the deck is still open');
+  const bad = new w.File([new Uint8Array([1, 2, 3])], 'notes.txt');
+  await w.QuestSlides.openFile(bad);
+  ok(count() === '6 / 14', 'a wrong file type leaves the open deck alone');
+  ok(errs.length === 0, 'no errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
+  done();
+  process.exit(0);
+})().catch((e) => { console.error(e); process.exit(1); });

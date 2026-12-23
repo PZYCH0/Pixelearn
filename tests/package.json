@@ -1,0 +1,11 @@
+{
+  "name": "pixelearn-tests",
+  "private": true,
+  "description": "Checks for Pixelearn. The app itself has no npm dependencies.",
+  "scripts": {
+    "test": "node run.js"
+  },
+  "devDependencies": {
+    "jsdom": "26.1.0"
+  }
+}

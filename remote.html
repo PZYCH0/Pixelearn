@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#1b1038">
+    <title>Pixelearn remote</title>
+    <link rel="icon" href="assets/favicon.png">
+    <link rel="stylesheet" href="assets/vendor/fonts/fonts.css">
+    <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="styles/remote.css">
+</head>
+<body>
+    <header class="r-top">
+        <span class="r-dot" id="dot" aria-hidden="true"></span>
+        <span id="status">Connecting…</span>
+        <span class="r-class" id="className"></span>
+    </header>
+
+    <main id="main" hidden>
+        <!-- ============ SLIDES ============ -->
+        <section class="r-tab" id="tab-slides">
+            <div class="r-preview-wrap">
+                <div class="r-preview" id="preview" aria-label="The slide on the projector"><p class="r-muted r-center" id="previewMsg">No deck open on the laptop.</p></div>
+                <span class="r-badge" id="laserBadge" hidden><i class="fa-solid fa-circle-dot"></i> Laser: drag on the slide</span>
+            </div>
+            <div class="r-row r-under">
+                <span class="r-muted small" id="teacherOnly">Your view: answers shown</span>
+                <span class="r-spacer"></span>
+                <span class="r-muted small">Next</span>
+                <div class="r-next-thumb" id="nextThumb"></div>
+            </div>
+            <div class="r-grid3">
+                <button class="r-btn" id="laser" type="button"><i class="fa-solid fa-circle-dot"></i><span>Laser</span></button>
+                <button class="r-btn" id="black" type="button"><i class="fa-solid fa-display"></i><span>Black screen</span></button>
+                <button class="r-btn" id="eyes" type="button"><i class="fa-solid fa-eye"></i><span>Eyes on me</span></button>
+                <button class="r-btn" id="jump" type="button"><i class="fa-solid fa-table-cells"></i><span>All slides</span></button>
+                <button class="r-btn" id="audio" type="button" disabled><i class="fa-solid fa-volume-high"></i><span>Audio</span></button>
+                <button class="r-btn" id="msgBtn" type="button"><i class="fa-solid fa-message"></i><span>Message</span></button>
+            </div>
+            <div class="r-work">
+                <span class="r-muted small">Mode of work</span>
+                <div class="r-grid3" id="workModes"></div>
+            </div>
+            <details class="r-notes" id="notesBox" hidden><summary><i class="fa-solid fa-note-sticky"></i> Speaker notes</summary><div id="notes"></div></details>
+        </section>
+
+        <!-- ============ CLASS ============ -->
+        <section class="r-tab" id="tab-class" hidden>
+            <p class="r-hint">Tap a team: <b>+1</b>. Hold it: choose a reason.</p>
+            <div id="teams" class="r-team-list"></div>
+            <div class="r-grid2">
+                <button class="r-btn r-plus" id="allPlus" type="button"><i class="fa-solid fa-users"></i><span>+1 everyone</span></button>
+                <button class="r-btn" id="undo" type="button"><i class="fa-solid fa-rotate-left"></i><span>Undo last</span></button>
+            </div>
+            <div class="r-card" id="lessonCard">
+                <span class="r-muted small">Lesson on the map</span>
+                <strong id="lessonTitle">–</strong>
+                <button class="r-btn r-go" id="lessonDone" type="button"><i class="fa-solid fa-flag-checkered"></i><span>Lesson done</span></button>
+            </div>
+            <div class="r-grid3">
+                <button class="r-btn" data-route="leaderboard" type="button"><i class="fa-solid fa-trophy"></i><span>Champions</span></button>
+                <button class="r-btn" data-route="shop" type="button"><i class="fa-solid fa-store"></i><span>Shop</span></button>
+                <button class="r-btn" data-route="slides" type="button"><i class="fa-solid fa-person-chalkboard"></i><span>Slides</span></button>
+            </div>
+        </section>
+
+        <!-- ============ TOOLS ============ -->
+        <section class="r-tab" id="tab-tools" hidden>
+            <div class="r-card r-timer" id="timerCard">
+                <div class="r-time" id="timeBig">5:00</div>
+                <div class="r-chips" id="timerPresets"></div>
+                <div class="r-grid2">
+                    <button class="r-btn r-go" id="timerToggle" type="button"><i class="fa-solid fa-play"></i><span>Start</span></button>
+                    <button class="r-btn" id="timerPlus" type="button"><i class="fa-solid fa-plus"></i><span>1 minute</span></button>
+                </div>
+            </div>
+            <div class="r-grid2">
+                <button class="r-btn r-tool" id="pick" type="button"><i class="fa-solid fa-shuffle"></i><span>Random team</span></button>
+                <button class="r-btn r-tool" id="dice" type="button"><i class="fa-solid fa-dice"></i><span>Dice</span></button>
+                <button class="r-btn r-tool" id="groupsBtn" type="button"><i class="fa-solid fa-people-arrows"></i><span>Groups</span></button>
+                <button class="r-btn r-tool" id="noise" type="button"><i class="fa-solid fa-microphone-lines"></i><span>Noise meter</span></button>
+            </div>
+            <button class="r-btn r-wide" id="close" type="button"><i class="fa-solid fa-xmark"></i><span>Close tools on the projector</span></button>
+        </section>
+    </main>
+
+    <div class="r-result" id="result" aria-live="polite" hidden></div>
+
+    <nav class="r-bottom" id="bottom" hidden>
+        <div class="r-tabs" role="tablist">
+            <button type="button" role="tab" data-tab="slides" class="on"><i class="fa-solid fa-person-chalkboard"></i>Slides</button>
+            <button type="button" role="tab" data-tab="class"><i class="fa-solid fa-users"></i>Class</button>
+            <button type="button" role="tab" data-tab="tools"><i class="fa-solid fa-toolbox"></i>Tools</button>
+        </div>
+        <div class="r-nav">
+            <button class="r-btn r-prev" id="prev" type="button" aria-label="Back"><i class="fa-solid fa-chevron-left"></i></button>
+            <button class="r-btn r-next" id="next" type="button"><span id="slideNum">–</span><b id="nextLabel">NEXT</b></button>
+        </div>
+    </nav>
+
+    <section class="r-pair" id="pairBox" hidden>
+        <i class="fa-solid fa-qrcode"></i>
+        <h1>Scan the QR code</h1>
+        <p id="pairMsg">On the laptop, press <b>R</b> (or the <b>Phone</b> button) to show a QR code, then scan it with this phone's camera.</p>
+    </section>
+
+    <div class="r-sheet" id="sheet" hidden>
+        <div class="r-sheet-card">
+            <h2 id="sheetTitle"></h2>
+            <div id="sheetBody"></div>
+            <button class="r-btn r-cancel" type="button" id="sheetClose">Close</button>
+        </div>
+    </div>
+
+    <script src="scripts/pptx-reader.js"></script>
+    <script src="scripts/slide-render.js"></script>
+    <script src="scripts/remote-app.js"></script>
+</body>
+</html>

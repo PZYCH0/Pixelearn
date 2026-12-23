@@ -1,0 +1,26 @@
+const { open, sleep, suite } = require('./common.js');
+const { ok, done } = suite();
+(async () => {
+  const { w, d, errs, click, key } = await open();
+  const classBtn = d.querySelector('.class-pick .px-select');
+  ok(classBtn && d.getElementById('classSelect').classList.contains('px-native'), 'class picker is a pixel dropdown, the native one hidden');
+  ok(classBtn.getAttribute('aria-label') === 'Active class: My class', 'screen readers hear label and value');
+  w.Quest.state.teacherMode = true; w.PixelearnQuest.render(); await sleep(60);
+  w.QuestPoints.openRewardsEditor(); await sleep(80);
+  const sels = d.querySelectorAll('.modal select'), btns = d.querySelectorAll('.modal .px-select');
+  ok(sels.length === 5 && btns.length === 5, 'every icon choice in the shop editor is a pixel dropdown (5)');
+  const btn = btns[0], sel = sels[0];
+  click(btn); await sleep(30);
+  const list = d.querySelector('.px-list');
+  ok(list && btn.getAttribute('aria-expanded') === 'true' && list.querySelector('li.on'), 'opens a listbox with the current choice ticked');
+  key('Escape', list); await sleep(30);
+  ok(!d.querySelector('.px-list') && d.querySelector('.modal'), 'Esc closes only the list');
+  key('ArrowDown', btn); await sleep(30);
+  const l2 = d.querySelector('.px-list'); key('g', l2); key('i', l2); await sleep(10); key('Enter', l2); await sleep(40);
+  ok(sel.value === 'fa-gift' && btn.textContent.startsWith('Gift'), 'keyboard: typing "gi" jumps to Gift, Enter chooses');
+  click(btn); await sleep(20);
+  d.querySelector('.modal-head').dispatchEvent(new w.MouseEvent('pointerdown', { bubbles: true })); await sleep(20);
+  ok(!d.querySelector('.px-list'), 'clicking elsewhere closes it');
+  ok(errs.length === 0, 'no script errors ' + errs.slice(0, 2).join(' | '));
+  w.close(); done();
+})();
