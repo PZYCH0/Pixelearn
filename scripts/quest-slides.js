@@ -168,7 +168,7 @@
         document.body.classList.add('peek');
         clearTimeout(peekTimer);
         peekTimer = setTimeout(() => {
-            if (document.querySelector('.modal, .px-list, #teams:hover, .slides-bar:hover')) { peek(); return; }
+            if (document.querySelector('.modal, .px-list, #teams:hover, .slides-bar:hover, .slides-unfold:hover')) { peek(); return; }
             document.body.classList.remove('peek');
         }, 3000);
     }
@@ -179,8 +179,20 @@
         document.body.classList.remove('presenting', 'peek');
     }
 
+    // The bar folds away to a small arrow; the choice is remembered for the next lesson.
+    const BAR_KEY = 'pixelearnBarFolded';
+    let barFolded = false;
+    try { barFolded = localStorage.getItem(BAR_KEY) === '1'; } catch (e) { /* private window */ }
+    function foldBar(folded) {
+        barFolded = folded;
+        try { localStorage.setItem(BAR_KEY, folded ? '1' : '0'); } catch (e) { /* ignore */ }
+        const v = document.querySelector('.slides-view');
+        if (v) v.classList.toggle('bar-folded', folded);
+    }
+
     function viewer() {
-        const v = h('div', { class: 'slides-view' },
+        const v = h('div', { class: 'slides-view' + (barFolded ? ' bar-folded' : '') },
+            h('button', { class: 'btn small ghost slides-unfold', type: 'button', title: 'Show the controls', 'aria-label': 'Show the controls', onclick: () => foldBar(false) }, icon('fa-chevron-down')),
             h('div', { class: 'slides-stage', onclick: (e) => { if (!e.target.closest('a,button,.pxs-media,.pxs-linked')) next(); } }),
             h('div', { class: 'slides-bar' },
                 h('a', { class: 'btn small ghost', href: '#/world', title: 'Stop presenting (Esc)' }, icon('fa-xmark'), ' Exit'),
@@ -194,7 +206,8 @@
                 h('button', { class: 'btn small ghost', type: 'button', title: 'Full screen (F)', onclick: () => {
                     if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
                 } }, icon('fa-expand')),
-                h('button', { class: 'btn small ghost', type: 'button', onclick: () => fileInput.click() }, icon('fa-folder-open'), ' Open another')));
+                h('button', { class: 'btn small ghost', type: 'button', onclick: () => fileInput.click() }, icon('fa-folder-open'), ' Open another'),
+                h('button', { class: 'btn small ghost slides-fold', type: 'button', title: 'Fold the controls away', 'aria-label': 'Fold the controls away', onclick: () => foldBar(true) }, icon('fa-chevron-up'))));
         return v;
     }
 

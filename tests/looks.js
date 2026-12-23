@@ -7,7 +7,8 @@ const { ok, done } = suite();
   const { w, d, errs, click } = A;
   const L = w.Looks;
   ok(L && L.LOOKS.length === 9, `9 looks offered (${L && L.LOOKS.map((l) => l.id).join(', ')})`);
-  ok(d.body.dataset.look === 'pixel' && !d.body.classList.contains('look-smooth'), 'starts in the pixel look, as before');
+  ok(d.body.dataset.look === 'clean', 'a new teacher starts on the calm look');
+  w.Quest.state.look = { id: 'pixel' }; w.Looks.apply(w.Quest.state.look); w.Quest.render(); await sleep(500);
   ok(d.querySelector('.saga-art').width === 320, 'pixel map canvas at pixel size');
 
   /* Appearance window */

@@ -50,11 +50,8 @@ Usability score (SUS) 75 or more. At least 8 say they would pay, and what.
 
 | Gap | Frame | Fixed in |
 |---|---|---|
-| New users start on the pixel look | 4 | Phase 1.3 |
-| Default team colours were not chosen for colour-blind students | 4 | Phase 1.3 |
-| No automatic check of contrast and text size for the 9 looks | 4 | Phase 1.3 |
-| The random draw can repeat a team, and has no numbers or thinking time | 3 | Phase 1.4 |
-| Minus points are not quiet yet | 3 | Phase 1.4 |
+| The look check covers the main colour pairs only, not text size or every button | 4 | Phase 1.3 |
+| Interface is English only (no French or Arabic) | 4 | Phase 2 |
 | Group names, dice, Champions and Shop text are too small for the back row | 4 | Phase 1.3 |
 | The phone screen can go to sleep in class (keeping it awake needs a secure link) | 4 | Phase 1.3 |
 | Phone and laptop talk unencrypted: use the teacher's own hotspot, not school Wi-Fi | 7 | Phase 2 |

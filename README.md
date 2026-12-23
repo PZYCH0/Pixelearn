@@ -31,6 +31,11 @@ account, no CDN.
     with stars; open Champions or the shop on the projector.
   - **Tools**: timer (presets, +1 minute, the phone vibrates when time is up), random team,
     dice, group maker (names typed on the phone, never saved), noise meter.
+- **Ask the class** (phone Class tab, or **Q**): a few seconds to think, then a team and a
+  number. Give each student a number inside their team at the start of the lesson. Teams and
+  numbers take turns, and nothing drawn is saved.
+- **Quiet minus points**: the class sees and hears nothing. **Hide scores** (Champions or the
+  phone) and a private **Today** summary on the phone.
 - **Team bar** (bottom): tap a team, tap a reason: +1 Speaking English, +1 Teamwork,
   +2 Helping others, −1 Off-task… Every point is XP (for ranks) and a coin (for the shop).
 - **Ranks**: Bronze, Silver (50), Gold (120), Platinum (220), Diamond (350), Legend (500),

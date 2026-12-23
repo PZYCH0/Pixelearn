@@ -47,6 +47,11 @@
 
         <!-- ============ CLASS ============ -->
         <section class="r-tab" id="tab-class" hidden>
+            <button class="r-btn r-go r-wide r-ask" id="ask" type="button"><i class="fa-solid fa-circle-question"></i><span id="askLabel">Ask the class</span></button>
+            <details class="r-notes" id="askBox"><summary>Ask settings</summary>
+                <span class="r-muted small">Thinking time</span><div class="r-chips" id="askThink"></div>
+                <span class="r-muted small">Students in a team (give each a number)</span><div class="r-chips" id="askSize"></div>
+            </details>
             <p class="r-hint">Tap a team: <b>+1</b>. Hold it: choose a reason.</p>
             <div id="teams" class="r-team-list"></div>
             <div class="r-grid2">
@@ -58,6 +63,8 @@
                 <strong id="lessonTitle">–</strong>
                 <button class="r-btn r-go" id="lessonDone" type="button"><i class="fa-solid fa-flag-checkered"></i><span>Lesson done</span></button>
             </div>
+            <details class="r-notes" id="todayBox"><summary><i class="fa-solid fa-lock"></i> Today (only you see this)</summary><div id="today"></div></details>
+            <button class="r-btn r-wide" id="hideScores" type="button"><i class="fa-solid fa-eye-slash"></i><span>Hide scores on the projector</span></button>
             <div class="r-grid3">
                 <button class="r-btn" data-route="leaderboard" type="button"><i class="fa-solid fa-trophy"></i><span>Champions</span></button>
                 <button class="r-btn" data-route="shop" type="button"><i class="fa-solid fa-store"></i><span>Shop</span></button>

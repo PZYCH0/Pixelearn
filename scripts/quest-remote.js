@@ -68,6 +68,9 @@
             lesson: (() => { const c = Q().currentLesson && Q().currentLesson(); return c ? { number: c.number, title: c.lesson.title } : null; })(),
             groups: TB().groupsState ? TB().groupsState() : [],
             undo: lastUndo,
+            ask: window.ClassAsk.state(),
+            today: window.QuestPoints.todaySummary(),
+            hideScores: !!st.hideScores,
         };
     }
 
@@ -93,6 +96,8 @@
 
     function onCommand(m) {
         const onSlides = location.hash.startsWith('#/slides');
+        // Moving on puts the "who answers" card away.
+        if (['next', 'prev', 'goto', 'go'].includes(m.cmd)) window.ClassAsk.close();
         switch (m.cmd) {
             case 'next':
                 if (!onSlides) { location.hash = '#/slides'; break; }
@@ -116,11 +121,14 @@
                 const i = Number(m.team);
                 const pts = Number(m.pts);
                 if (!Number.isFinite(i) || !Number.isFinite(pts) || Math.abs(pts) > 20) break;
-                peekTeams(2600);
+                if (pts > 0) peekTeams(2600);  // a minus point stays between the teacher and the phone
                 const chip = document.querySelectorAll('#teams button.team')[i];
                 window.QuestPoints.award(i, pts, m.reason || null, chip);
                 break;
             }
+            case 'ask': closeModal(); if (TB().isOpen()) TB().close(); window.ClassAsk.ask(); break;
+            case 'askSettings': window.ClassAsk.configure({ think: Number(m.think), size: Number(m.size) }); break;
+            case 'hideScores': window.QuestPoints.setHideScores(!!m.on); break;
             case 'qr': showPair(); break;
             case 'goto':
                 if (!onSlides) location.hash = '#/slides';
@@ -135,6 +143,7 @@
             case 'undo': {
                 const u = window.QuestPoints.undoLast();
                 if (u) {
+                    if (u.pts < 0) { lastUndo = { at: Date.now(), team: u.everyone ? 'Every team' : u.team.name, pts: u.pts }; break; }
                     peekTeams(2600);
                     const who = u.everyone ? 'every team' : `${u.team.emoji} ${u.team.name}`;
                     toast(`Undone: ${u.pts > 0 ? '−' : '+'}${Math.abs(u.pts)} ${who}`);

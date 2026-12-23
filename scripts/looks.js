@@ -18,20 +18,20 @@
             swatch: ['#1b1038', '#ff4fa3', '#ffd23f', '#3ee07a'], map: 'pixel' },
         { id: 'clean', name: 'Clean', desc: 'Calm, modern and professional.', dark: false, accent: '#4f6bed',
             swatch: ['#f4f6fb', '#4f6bed', '#ffffff', '#1f2a44'], map: 'soft' },
-        { id: 'playful', name: 'Playful', desc: 'Bright, round and cartoony.', dark: false, accent: '#ff6b35',
-            swatch: ['#fff4d6', '#ff6b35', '#3ec1d3', '#7b4ff0'], map: 'emoji' },
+        { id: 'playful', name: 'Playful', desc: 'Bright, round and cartoony.', dark: false, accent: '#c2410c',
+            swatch: ['#fff4d6', '#c2410c', '#3ec1d3', '#7b4ff0'], map: 'emoji' },
         { id: 'contrast', name: 'High contrast', desc: 'Light and very readable, for weak projectors.', dark: false, accent: '#0050c8',
             swatch: ['#ffffff', '#0050c8', '#000000', '#ffd400'], map: 'clear' },
         { id: 'dark', name: 'Dark minimal', desc: 'Quiet and dark: your slides stand out.', dark: true, accent: '#7c9cff',
             swatch: ['#0e1015', '#7c9cff', '#1b1e27', '#e6e8ee'], map: 'night' },
         { id: 'chalk', name: 'Chalkboard', desc: 'Green board, chalk writing.', dark: true, accent: '#ffe66d',
             swatch: ['#26473a', '#ffe66d', '#f4f1e8', '#ff9fb2'], map: 'chalk' },
-        { id: 'notebook', name: 'Notebook', desc: 'Lined paper and pencil doodles.', dark: false, accent: '#e2463f',
-            swatch: ['#fbf7ec', '#e2463f', '#2f5fb3', '#3a3a3a'], map: 'paper' },
+        { id: 'notebook', name: 'Notebook', desc: 'Lined paper and pencil doodles.', dark: false, accent: '#c9362f',
+            swatch: ['#fbf7ec', '#c9362f', '#2f5fb3', '#3a3a3a'], map: 'paper' },
         { id: 'neon', name: 'Neon arcade', desc: 'Glowing lights in a dark arcade.', dark: true, accent: '#ff2bd6',
             swatch: ['#0b0420', '#ff2bd6', '#00f0ff', '#faff00'], map: 'neon' },
-        { id: 'comic', name: 'Comic book', desc: 'Bold outlines, halftone dots, POW!', dark: false, accent: '#e8202a',
-            swatch: ['#fff7cc', '#e8202a', '#1e88e5', '#111111'], map: 'comic' },
+        { id: 'comic', name: 'Comic book', desc: 'Bold outlines, halftone dots, POW!', dark: false, accent: '#d31520',
+            swatch: ['#fff7cc', '#d31520', '#1e88e5', '#111111'], map: 'comic' },
     ];
     const ACCENTS = ['#ff4fa3', '#e8202a', '#ff6b35', '#ffb300', '#3ee07a', '#13a89e', '#3ba7ff', '#4f6bed', '#8b5cf6', '#6d4c41'];
     const TEXT_SIZES = [[0.9, 'Small'], [1, 'Normal'], [1.15, 'Large'], [1.3, 'Extra large']];
@@ -55,7 +55,8 @@
         return '#' + A.map((x, i) => Math.round(x + (B[i] - x) * t).toString(16).padStart(2, '0')).join('');
     }
     const luminance = (hex) => { const [r, g, b] = hexRGB(hex).map((x) => x / 255); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-    const onColor = (hex) => (luminance(hex) > 0.55 ? '#141414' : '#ffffff');
+    // Black or white, whichever reads better on this colour (WCAG contrast).
+    const onColor = (hex) => { const n = parseInt(String(hex).slice(1), 16); const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map((x) => x / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); const l = 0.2126 * r + 0.7152 * g + 0.0722 * b; return (l + 0.05) / 0.057 > 1.05 / (l + 0.05) ? '#141414' : '#ffffff'; };
 
     /* ---------------- apply ---------------- */
 

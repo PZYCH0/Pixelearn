@@ -228,6 +228,14 @@ const until = async (fn, ms = 4000) => { const t = Date.now(); while (Date.now()
   F.click($('pick'));
   ok(await until(() => pd.querySelector('.pick-splash') && /G\d/.test(pd.querySelector('.pick-splash').textContent), 6000), 'the picked team fills the projector');
 
+  /* Ask the class from the phone */
+  pw.ClassAsk.configure({ think: 0 });
+  F.click($('ask'));
+  ok(await until(() => pd.querySelector('.ask-number'), 6000), 'ASK shows a team and a number on the projector');
+  ok(await until(() => /number \d/.test($('result').textContent)), 'and tells the phone who');
+  F.click($('next'));
+  ok(await until(() => !pd.querySelector('.ask-splash')), 'Next puts the card away');
+
   /* the server restarts (it keeps the deck in memory only) */
   const pid = execSync("ss -ltnp 'sport = :3100' | grep -o 'pid=[0-9]*' | head -1 | cut -d= -f2").toString().trim();
   execSync('kill ' + pid); await sleep(500);

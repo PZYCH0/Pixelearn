@@ -108,6 +108,11 @@ const before = (w) => {
   const count = () => (d.querySelector('.slides-count') || {}).textContent;
   ok(count() === '1 / 14', `deck opens on slide 1 (${count()})`);
   ok(d.querySelector('.slides-stage .pxs-slide'), 'the slide is drawn in the stage');
+  const view = () => d.querySelector('.slides-view');
+  d.querySelector('.slides-fold').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  ok(view().classList.contains('bar-folded') && w.localStorage.getItem('pixelearnBarFolded') === '1', 'the slide controls fold away, and it is remembered');
+  d.querySelector('.slides-unfold').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  ok(!view().classList.contains('bar-folded'), '…and the arrow brings them back');
   key('ArrowRight'); ok(count() === '2 / 14', 'Right arrow → next slide');
   key('PageDown'); ok(count() === '3 / 14', 'clicker (Page Down) → next slide');
   key('ArrowLeft'); ok(count() === '2 / 14', 'Left arrow → previous slide');

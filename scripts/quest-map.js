@@ -99,6 +99,7 @@
     function seedState() {
         const cls = { id: uid(), name: 'My class', teams: defaultTeams(), progress: {}, unlocked: [] };
         return window.QuestPoints.ensure({
+            look: { id: 'clean' },  // new teachers start calm; pixel is a choice
             version: 1, units: unitsFromCurriculum('spotlight1') || fallbackUnits(),
             classes: [cls], activeClassId: cls.id, teacherMode: false
         });
@@ -308,15 +309,19 @@
         const key = `${cls.id}:${i}`;
         const before = shownXP[key];
         if (before !== undefined && before !== team.xp) {
-            countUp(chip.querySelector('.team-xp'), before, team.xp);
-            if (!calm()) chip.classList.add(team.xp > before ? 'bump' : 'dip');
+            // A lost point changes the number and nothing else: no show in front of the class.
+            if (team.xp > before) {
+                countUp(chip.querySelector('.team-xp'), before, team.xp);
+                if (!calm()) chip.classList.add('bump');
+            }
         }
         shownXP[key] = team.xp;
         });
         window.QuestPoints.renderGoalBar();
     }
 
-    const TEAM_COLOURS = ['#ff4fa3', '#3ba7ff', '#3ee07a', '#ffb020', '#a78bfa', '#ff6b4a', '#22d3ee', '#f472b6'];
+    // Okabe–Ito: chosen to stay different for colour-blind students (icon and name always show too).
+    const TEAM_COLOURS = ['#E69F00', '#56B4E9', '#009E73', '#F0E442', '#CC79A7', '#D55E00', '#0072B2', '#999999'];
     const teamColour = (team, i) => team.color || TEAM_COLOURS[i % TEAM_COLOURS.length];
     const TEAM_ICONS = [
         { name: 'Animals', icons: ['🦁', '🐯', '🐻', '🐱', '🐸', '🦊', '🐼', '🐨'] },
@@ -810,7 +815,7 @@
         if (!teams.length || pickTeam.busy) return;
         pickTeam.busy = true;
         document.body.classList.add('peek-teams'); // while presenting, the team bar shows for the pick
-        const target = Math.floor(Math.random() * teams.length);
+        const target = window.ClassAsk.nextTeam();
         const steps = teams.length * 3 + target;
         let k = 0;
         const tick = () => {
@@ -1139,6 +1144,7 @@
     const SHORTCUTS = [
         ['→  ←  or  clicker', 'Slides: next click or slide / previous slide'],
         ['A', 'Slides: play or pause the slide\'s audio'],
+        ['Q', 'Ask the class: thinking time, then a team and a number'],
         ['W', 'Mode of work: individual → pair → group → off'],
         ['R', 'Connect your phone (QR code)'],
         ['Space', 'Start or pause the timer'],
@@ -1184,6 +1190,7 @@
             return;
         }
         const TB = window.QuestToolbox;
+        if (key === 'q' || key === 'Q') { e.preventDefault(); window.ClassAsk.ask(); return; }
         if (key === ' ' && !(t && t.tagName === 'BUTTON')) { e.preventDefault(); TB.toggleTimer(); return; }
         if (TB.isOpen()) return;
         if (parseRoute().view === 'slides' && window.QuestSlides.key(e)) { e.preventDefault(); return; }
@@ -1203,6 +1210,7 @@
             window.QuestAudio.onChange(sett => { state.audio = sett; save(); });
         }
         Looks.apply(state.look);
+        document.body.classList.toggle('hide-scores', !!state.hideScores);
         save();
         window.addEventListener('hashchange', () => transition(render));
         document.addEventListener('keydown', onKey);
@@ -1237,6 +1245,7 @@
         lastPick: () => pickTeam.last || null,
         currentLesson: () => currentLesson(),
         finishCurrentLesson: (stars, bonus) => finishCurrentLesson(stars, bonus),
+        teamColour: (team, i) => teamColour(team, i),
         go: hash => go(hash)
     };
 

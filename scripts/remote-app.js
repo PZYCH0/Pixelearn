@@ -77,12 +77,15 @@
 
     async function send(cmd, extra, quiet) {
         if (!quiet) buzz();
+        // Say so if the laptop has not answered after a second: never fail silently.
+        const slow = setTimeout(() => status('Sending…', false), 1000);
         try {
             const r = await fetch('/api/send?t=' + encodeURIComponent(token), {
                 method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ cmd }, extra || {})),
             });
-            if (r.status === 401) forgetMe();
-        } catch (e) { status('Lost the laptop… retrying', false); }
+            clearTimeout(slow);
+            if (r.status === 401) forgetMe(); else status('Connected', true);
+        } catch (e) { clearTimeout(slow); status('Lost the laptop… retrying', false); }
     }
 
     function forgetMe() {
@@ -232,6 +235,15 @@
         $('lessonDone').disabled = !s.lesson;
         document.querySelectorAll('[data-route]').forEach((b) => b.classList.toggle('on', b.dataset.route === s.route));
 
+        // ask, today, hide scores
+        paintAsk(s.ask);
+        const d = s.today;
+        $('today').textContent = !d || !(d.praise + d.fix) ? 'No points yet today.'
+            : `${d.praise} praise, ${d.fix} correction${d.fix === 1 ? '' : 's'}. ` + Object.entries(d.reasons).map(([k, n]) => `${k} ${n}`).join(' · ')
+            + (s.ask && s.ask.notAsked.length ? `\nNot asked yet: ${s.ask.notAsked.join(', ')}` : '\nEvery team has been asked.');
+        $('hideScores').classList.toggle('on', s.hideScores);
+        $('hideScores').querySelector('span').textContent = s.hideScores ? 'Scores are hidden: show them' : 'Hide scores on the projector';
+
         // tools tab
         const t = s.timer;
         if (t) {
@@ -268,6 +280,24 @@
                 if (el.textContent !== text) el.textContent = text;
             });
         });
+    }
+
+    let seenAsk = 0;
+    function paintAsk(a) {
+        if (!a) return;
+        $('askLabel').textContent = a.thinking ? 'Pick now' : 'Ask the class';
+        const chips = (box, values, current, label, key) => {
+            if (box.dataset.current === String(current)) return;
+            box.dataset.current = String(current);
+            box.replaceChildren(...values.map((v) => sheetButton(label(v), 'r-chip' + (v === current ? ' on' : ''), () => send('askSettings', { think: a.think, size: a.size, [key]: v }), true)));
+        };
+        chips($('askThink'), [0, 3, 5, 10], a.think, (v) => (v ? `${v} s` : 'None'), 'think');
+        chips($('askSize'), [3, 4, 5, 6, 7], a.size, String, 'size');
+        if (a.result && a.result.at !== seenAsk) {
+            const team = state.teams[a.result.index];
+            if (seenAsk && team) showResult(`<span class="r-big">${esc(team.emoji)}</span> ${esc(team.name)}, number ${a.result.number}`);
+            seenAsk = a.result.at;
+        } else if (!seenAsk) seenAsk = 1;
     }
 
     // Team buttons: tap = +1, hold = reasons.
@@ -449,6 +479,8 @@
         $('preview').classList.toggle('laser', laserOn);
         if (!laserOn) laserOff();
     };
+    $('ask').onclick = () => send('ask');
+    $('hideScores').onclick = () => send('hideScores', { on: !(state && state.hideScores) });
     $('allPlus').onclick = () => send('all', { pts: 1 });
     $('undo').onclick = () => send('undo');
     $('lessonDone').onclick = openLessonDone;

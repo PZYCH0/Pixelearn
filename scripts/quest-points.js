@@ -151,8 +151,9 @@
         Q().renderTeams();
 
         const r = reasonId && reasonById(reasonId);
-        if (anchorEl && !quiet) Q().floatText(anchorEl, `${pts > 0 ? '+' : ''}${pts}${r ? ' ' + r.label : ''}`);
-        if (!quiet) Q().play(pts > 0 ? 'coin' : 'down');
+        // Minus points are quiet: the class sees and hears nothing.
+        if (anchorEl && !quiet && pts > 0) Q().floatText(anchorEl, `+${pts}${r ? ' ' + r.label : ''}`);
+        if (!quiet && pts > 0) Q().play('coin');
 
         const after = rankOf(team.xp);
         if (after.min > before.rank.min) {
@@ -231,6 +232,31 @@
 
     // ------------------------------------------------------------ champions (leaderboard)
 
+    function setHideScores(on) {
+        S().hideScores = !!on;
+        document.body.classList.toggle('hide-scores', !!on);
+        Q().save();
+        if (location.hash === '#/leaderboard') Q().render();
+    }
+
+    // The team that earned most more this week than the week before.
+    function mostImproved(c) {
+        const week = 7 * 86400000, now = Date.now();
+        const sum = (id, from, to) => c.log.reduce((n, e) => (e.team === id && !e.reward && e.t > from && e.t <= to ? n + e.pts : n), 0);
+        if (!c.log.some(e => !e.reward && e.t <= now - week)) return null;  // nothing to compare with yet
+        return c.teams.map(team => ({ team, gain: sum(team.id, now - week, now) - sum(team.id, now - 2 * week, now - week) }))
+            .filter(x => x.gain > 0).sort((a, b) => b.gain - a.gain)[0] || null;
+    }
+
+    // Today's points, for the teacher's phone only.
+    function todaySummary() {
+        const start = new Date().setHours(0, 0, 0, 0);
+        const mine = cls().log.filter(e => !e.reward && e.t >= start && !String(e.b || '').startsWith('lesson'));
+        const reasons = {};
+        mine.forEach(e => { const r = e.reason && reasonById(e.reason); if (r) reasons[r.label] = (reasons[r.label] || 0) + 1; });
+        return { praise: mine.filter(e => e.pts > 0).length, fix: mine.filter(e => e.pts < 0).length, reasons };
+    }
+
     function leaderboardView() {
         const c = cls();
         const ranked = c.teams.map((t, i) => ({ t, i })).sort((a, b) => b.t.xp - a.t.xp);
@@ -263,12 +289,22 @@
                     }, icon(b.reason.icon)))),
                     h('td', {}, h('button', { class: 'btn small go', type: 'button', onclick: e => openAward(i, e.currentTarget) }, icon('fa-plus'), ' Points')));
             })));
+        const hidden = !!S().hideScores;
+        const hideBtn = h('button', { class: 'btn hide-scores-btn', type: 'button', 'aria-pressed': String(hidden), onclick: () => setHideScores(!hidden) },
+            icon(hidden ? 'fa-eye' : 'fa-eye-slash'), hidden ? ' Show scores' : ' Hide scores');
+        if (hidden) return h('section', { class: 'board-view' },
+            h('h1', { class: 'board-title', text: `${c.name}: Champions` }),
+            h('p', { class: 'muted', text: 'Scores are hidden. Everyone is working towards the class goal below.' }),
+            h('div', { class: 'board-actions' }, hideBtn));
+        const rising = mostImproved(c);
         return h('section', { class: 'board-view' },
             h('h1', { class: 'board-title', text: `${c.name}: Champions` }),
             podium,
+            rising ? h('p', { class: 'most-improved' }, icon('fa-arrow-trend-up'), ` Most improved this week: ${rising.team.emoji} ${rising.team.name} (+${rising.gain})`) : null,
             h('div', { class: 'board-actions' },
                 h('a', { class: 'btn gold', href: '#/shop' }, icon('fa-store'), ' Reward shop'),
-                h('button', { class: 'btn', type: 'button', onclick: () => global.QuestToolbox.open('groups') }, icon('fa-people-arrows'), ' Make groups')),
+                h('button', { class: 'btn', type: 'button', onclick: () => global.QuestToolbox.open('groups') }, icon('fa-people-arrows'), ' Make groups'),
+                hideBtn),
             table,
             h('p', { class: 'muted small', text: `Ranks: ${RANKS.map(r => `${r.name} ${r.min}`).join(' · ')} XP. Badges: a reason collected 5, 15 or 30 times. Crowns: most of a reason in the last 7 days.` }));
     }
@@ -411,7 +447,7 @@
     }
 
     global.QuestPoints = Object.freeze({
-        ensure, award, undoLast, openAward, rankOf, nextRank, rankBadge, badgesOf, crownsOf, goalProgress,
+        ensure, award, undoLast, setHideScores, todaySummary, openAward, rankOf, nextRank, rankBadge, badgesOf, crownsOf, goalProgress,
         renderGoalBar, leaderboardView, shopView, openReasonsEditor, openRewardsEditor, openGoalEditor,
         RANKS, TIERS
     });

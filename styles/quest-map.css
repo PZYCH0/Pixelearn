@@ -874,3 +874,24 @@ body.presenting .work-badge { top: 1rem; }
 .pick-name { font-family: var(--display); font-size: 12vh; line-height: 1.2; text-align: center; max-width: 80vw; overflow-wrap: anywhere; }
 body.presenting .timer-pill { top: 1rem; font-size: 6vh; padding: .25em .5em; }
 body.presenting .work-badge ~ .timer-pill, body.presenting:has(.work-badge) .timer-pill { top: 5.2rem; }
+
+/* the slide controls can be folded away to a small arrow */
+.slides-view .slides-unfold { display: none; }
+.slides-view.bar-folded .slides-bar { display: none; }
+.slides-view.bar-folded .slides-unfold { display: inline-flex; align-self: flex-start; }
+body.presenting .slides-view.bar-folded .slides-unfold { position: fixed; top: .5rem; left: .7rem; z-index: 40; opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s; }
+body.presenting.peek .slides-view.bar-folded .slides-unfold { opacity: 1; visibility: visible; }
+/* while the bar is open, the signs in the corner move below it */
+body.presenting.peek:has(.slides-view:not(.bar-folded)) .work-badge { top: 4.4rem; }
+body.presenting.peek:has(.slides-view:not(.bar-folded)) .timer-pill { top: 4.4rem; }
+body.presenting.peek:has(.slides-view:not(.bar-folded)):has(.work-badge) .timer-pill { top: 8.6rem; }
+
+/* ask the class */
+.ask-ring { width: 26vh; height: 26vh; margin: 2vh; border-radius: 50%; background: conic-gradient(var(--team) var(--left), transparent 0); animation: ask-drain var(--secs) linear forwards; -webkit-mask: radial-gradient(farthest-side, transparent 72%, #000 73%); mask: radial-gradient(farthest-side, transparent 72%, #000 73%); }
+@property --left { syntax: '<angle>'; inherits: false; initial-value: 360deg; }
+@keyframes ask-drain { from { --left: 360deg; } to { --left: 0deg; } }
+.ask-number { font-family: var(--display); font-size: 9vh; line-height: 1.3; }
+.ask-result .pick-emoji { font-size: 22vh; }
+.most-improved { font-weight: 700; text-align: center; }
+body.hide-scores :is(.team-xp, .team .rank-badge) { display: none; }
+body.hide-scores .team.leader { background: inherit; box-shadow: none; }

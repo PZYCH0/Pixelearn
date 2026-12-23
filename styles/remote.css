@@ -135,3 +135,8 @@ button { font: inherit; color: inherit; }
 .r-chip, .r-tabs button, .r-notes summary, .r-cancel { min-height: 44px; }
 .r-notes summary { line-height: 44px; }
 .r-notes { padding-block: .2rem; }
+
+.r-ask { min-height: 3.6rem; margin: 0 0 .5rem; font-size: 1.05rem; }
+#askBox, #todayBox { margin: 0 0 .6rem; }
+#askBox .r-chips { justify-content: flex-start; margin: .3rem 0 .6rem; }
+#today { white-space: pre-line; }

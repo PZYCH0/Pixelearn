@@ -20,6 +20,7 @@ Newest first. To change one, add a new line; do not edit the old one.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-23 | Built early at the owner's request: Ask, quiet minus points, calm default look, Okabe–Ito teams, most improved, hide scores, private summary, look check | Owner: "update the app" |
 | 2026-12-23 | Share Pixelearn as a web version (a link), not a download | Owner |
 | 2026-12-23 | Selling is on hold. The goal now: a free app that fellow teachers can use. No payments, accounts or paid server. Open questions 1 and 3 wait until selling returns | Owner |
 | 2026-12-23 | Tests live in `tests/`, run on private ports | A restart wiped them once; a test run unpaired the owner's phone once |
