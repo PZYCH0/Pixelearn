@@ -133,13 +133,34 @@ const until = async (fn, ms = 4000) => { const t = Date.now(); while (Date.now()
   const lessonBefore = pw.Quest.currentLesson();
   ok(await until(() => $('lessonTitle').textContent.includes(lessonBefore.lesson.title)), 'phone shows the lesson on the map: ' + $('lessonTitle').textContent);
   F.click($('lessonDone'));
-  F.click(fd.querySelectorAll('.r-star')[1]);
+  fd.querySelectorAll('#sheetBody .goal-row').forEach((r) => F.click(r.querySelectorAll('button')[1]));  // all "Almost"
   const b3 = xp();
   F.click([...fd.querySelectorAll('#sheetBody button')].find((b) => /Finish/.test(b.textContent)));
-  ok(await until(() => { const p = pw.Quest.activeClass().progress[lessonBefore.lesson.id]; return p && p.complete && p.stars === 2; }), 'LESSON DONE with 2 stars, from the phone');
+  ok(await until(() => { const p = pw.Quest.activeClass().progress[lessonBefore.lesson.id]; return p && p.complete && p.stars === 2; }), 'LESSON DONE from the phone: every goal "Almost" gives 2 stars');
   ok(xp().every((v, i) => v === b3[i] + 5), '…and +5 for every team');
   ok(await until(() => !$('lessonTitle').textContent.includes(lessonBefore.lesson.title)), 'phone moves on to the next lesson');
   ok(pw.location.hash.startsWith('#/slides'), 'the projector stays on the slides');
+
+  /* a lesson with its own slides, started and finished from the phone */
+  const attach = pw.Quest.currentLesson();
+  ok($('lessonStart').hidden, 'no Start on the phone while the lesson has no slides');
+  await pw.Quest.attachSlides(attach.lesson.id, new pw.File([new Uint8Array(lesson)], 'Lesson.pptx'));
+  attach.lesson.deck = attach.lesson.deck || { name: 'Lesson' };   // jsdom keeps no files; the card only needs the name
+  ok(await until(() => !$('lessonStart').hidden), 'the phone offers to start the lesson');
+  // jsdom has no IndexedDB, so hand the projector the deck it would have read back
+  const openLesson = pw.QuestSlides.openLesson;
+  let asked = null;
+  pw.QuestSlides.openLesson = async (id, goals) => { asked = { id, goals }; return true; };
+  F.click($('lessonStart'));
+  ok(await until(() => asked && asked.id === attach.lesson.id && asked.goals), 'Start on the phone opens that lesson, goals first');
+  pw.QuestSlides.openLesson = openLesson;
+  attach.lesson.goals = ['Greetings', 'Names'];
+  ok(await until(() => { F.click($('lessonDone')); return fd.querySelectorAll('#sheetBody .goal-row').length === 2; }), 'the phone lists the goals to mark');
+  const finishBtn = () => [...fd.querySelectorAll('#sheetBody button')].find((b) => /Finish/.test(b.textContent));
+  ok(finishBtn().disabled, 'phone: every goal must be marked first');
+  fd.querySelectorAll('#sheetBody .goal-row').forEach((r) => F.click(r.querySelectorAll('button')[2]));
+  F.click(finishBtn());
+  ok(await until(() => { const p = pw.Quest.activeClass().progress[attach.lesson.id]; return p && p.complete && p.stars === 3 && p.marks.length === 2; }), 'marked from the phone: stars and marks are saved');
   F.click(fd.querySelector('[data-route="leaderboard"]'));
   ok(await until(() => pw.location.hash === '#/leaderboard'), 'CHAMPIONS opens on the projector');
   ok(await until(() => /BACK TO SLIDES/.test($('nextLabel').textContent)), 'phone NEXT becomes "Back to slides"');
@@ -171,6 +192,18 @@ const until = async (fn, ms = 4000) => { const t = Date.now(); while (Date.now()
   ok(await until(() => pd.querySelector('.toolbox') && /Noise|noise/.test(pd.querySelector('.toolbox').textContent)), 'NOISE METER opens on the projector');
   F.click($('close'));
   ok(await until(() => !pw.QuestToolbox.isOpen()), 'CLOSE TOOLS');
+
+  /* which class, from the phone */
+  const home = pw.Quest.activeClass();
+  pw.Quest.state.classes.push({ id: 'c9', name: '8A', mapId: home.mapId, teams: [{ name: 'G1', emoji: '⭐', xp: 0 }], progress: {}, unlocked: [] });
+  pw.QuestPoints.ensure(pw.Quest.state);
+  F.click(fd.querySelector('[data-tab="class"]'));
+  ok(await until(() => { F.click($('className')); return [...fd.querySelectorAll('#sheetBody button')].some((b) => /8A/.test(b.textContent)); }), 'phone lists the classes');
+  F.click([...fd.querySelectorAll('#sheetBody button')].find((b) => /8A/.test(b.textContent)));
+  ok(await until(() => pw.Quest.activeClass().name === '8A' && $('className').textContent.includes('8A')), 'one tap switches class on the projector');
+  ok(await until(() => $('teams').children.length === 1), 'and the phone shows that class\'s teams');
+  pw.Quest.switchClass(home.id);
+  ok(await until(() => $('teams').children.length === 6), 'back again');
 
   /* silly input */
   const tok = fw.localStorage.getItem('pixelearnRemoteToken');

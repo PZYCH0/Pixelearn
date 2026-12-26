@@ -2,8 +2,8 @@
  * Pixelearn: a gamified classroom-management app.
  *
  * The map is the class's journey through the year: each unit is an episode with its own
- * pixel scenery, each lesson is a checkpoint (title only: the lesson itself is taught from
- * the teacher's slides). Around it: team points with reasons, ranks, badges, a reward shop,
+ * pixel scenery, each lesson is a checkpoint (title, goals and the teacher's own slides:
+ * the lesson itself is taught from those). Around it: team points with reasons, ranks, badges, a reward shop,
  * a class goal (scripts/quest-points.js), the toolbox and Tic-Tac-Tense.
  *
  * Offline and account-free: everything lives in this browser (localStorage), per class.
@@ -77,56 +77,60 @@
             .map(([name, emoji]) => ({ name, emoji, xp: 0 }));
     }
 
-    // Units from a curriculum in scripts/curricula.js. A lesson is a checkpoint: title only.
-    function unitsFromCurriculum(key) {
-        const cur = (window.PIXELEARN_CURRICULA || {})[key];
-        if (!cur) return null;
-        return cur.units.map(u => ({
-            id: uid(), label: u.label, title: u.title, theme: u.theme, curriculum: key,
-            lessons: u.lessons.map(l => ({ id: uid(), title: l.title }))
-        }));
-    }
+    /* ---- maps ----
+       A map is whatever the teacher names it: units, lessons and goals. Each class follows one.
+       Nothing is preloaded. state.units always means "the units of the active class's map". */
+    const newMap = (name, units) => ({ id: uid(), name: name || 'My map', units: units || [] });
+    const mapOf = (s, cls) => s.maps.find(m => m.id === cls.mapId) || s.maps[0];
+    const activeClassOf = s => s.classes.find(c => c.id === s.activeClassId) || s.classes[0];
 
-    // The untouched demo map from earlier versions: safe to replace with the real book.
-    function isPristineSample(s) {
-        return s.units.length && s.units[0].sample && s.units.slice(1).every(u => !u.lessons.length && !(u.side || []).length);
-    }
-
-    function fallbackUnits() {
-        return [{ id: uid(), label: 'Unit 1', title: 'Unit 1', theme: 'city', lessons: [1, 2, 3, 4].map(n => ({ id: uid(), title: `Lesson ${n}` })) }];
+    function bindUnits(s) {
+        // not enumerable: each unit is saved once, inside its map
+        Object.defineProperty(s, 'units', {
+            configurable: true, enumerable: false,
+            get: () => mapOf(s, activeClassOf(s)).units,
+            set: v => { mapOf(s, activeClassOf(s)).units = v; }
+        });
+        return s;
     }
 
     function seedState() {
-        const cls = { id: uid(), name: 'My class', teams: defaultTeams(), progress: {}, unlocked: [] };
-        return window.QuestPoints.ensure({
+        const map = newMap();
+        const cls = { id: uid(), name: 'My class', mapId: map.id, teams: defaultTeams(), progress: {}, unlocked: [] };
+        return window.QuestPoints.ensure(bindUnits({
             look: { id: 'clean' },  // new teachers start calm; pixel is a choice
-            version: 1, units: unitsFromCurriculum('spotlight1') || fallbackUnits(),
+            version: 2, maps: [map], welcome: true,
             classes: [cls], activeClassId: cls.id, teacherMode: false
-        });
+        }));
     }
 
     function validState(s) {
-        return s && s.version === 1 && Array.isArray(s.units) && Array.isArray(s.classes) && s.classes.length > 0;
+        const content = s && ((s.version === 1 && Array.isArray(s.units)) || (s.version === 2 && Array.isArray(s.maps) && s.maps.length > 0));
+        return !!content && Array.isArray(s.classes) && s.classes.length > 0;
+    }
+
+    // Bring a saved (or backed-up) state up to date.
+    function prepare(s) {
+        if (s.version === 1) {
+            s.maps = [newMap('My map', s.units)];
+            delete s.units;
+            s.version = 2;
+        }
+        if (!s.classes.some(c => c.id === s.activeClassId)) s.activeClassId = s.classes[0].id;
+        s.classes.forEach(c => { c.mapId = mapOf(s, c).id; });
+        // Lessons are checkpoints: title, goals and slides. Drop the old lesson-plan fields.
+        s.maps.forEach(m => m.units.forEach(u => {
+            delete u.side;
+            u.lessons = (u.lessons || []).map(l => Object.assign(
+                { id: l.id, title: l.title, goals: Array.isArray(l.goals) ? l.goals : [] },
+                l.deck ? { deck: l.deck } : null));
+        }));
+        return window.QuestPoints.ensure(bindUnits(s));
     }
 
     function loadState() {
         const s = readJSON(STORE_KEY);
-        if (!validState(s)) return seedState();
-        if (!s.classes.some(c => c.id === s.activeClassId)) s.activeClassId = s.classes[0].id;
-        if (isPristineSample(s)) {
-            const book = unitsFromCurriculum('spotlight1');
-            if (book) {
-                s.units = book;
-                s.classes.forEach(c => { c.progress = {}; c.unlocked = []; });
-                s.migratedTo = 'spotlight1';
-            }
-        }
-        // Lessons are checkpoints now: drop the old lesson-plan fields.
-        s.units.forEach(u => {
-            delete u.side;
-            u.lessons = (u.lessons || []).map(l => ({ id: l.id, title: l.title }));
-        });
-        return window.QuestPoints.ensure(s);
+        return validState(s) ? prepare(s) : seedState();
     }
 
     let state = null;
@@ -242,9 +246,7 @@
         const classSelect = h('select', {
             id: 'classSelect', 'aria-label': 'Active class',
             onchange: e => {
-                state.activeClassId = e.target.value;
-                save();
-                render();
+                switchClass(e.target.value);
                 toast(`Now playing with ${activeClass().name}`);
             }
         }, state.classes.map(c => h('option', { value: c.id, selected: c.id === cls.id, text: c.name })));
@@ -521,6 +523,25 @@
         return !!(sagaCache && sagaCache.nodes[1] && sagaCache.nodes[1].isConnected);
     }
 
+    function addUnit() {
+        const themes = Object.keys(PixelArt.THEMES);
+        const unit = { id: uid(), title: 'New unit', theme: themes[state.units.length % themes.length], lessons: [] };
+        state.units.push(unit);
+        state.teacherMode = true;
+        save();
+        render();
+        openUnitEditor(unit);
+    }
+
+    function renderEmptyMap() {
+        sagaCache = null;
+        app().replaceChildren(h('div', { class: 'map-empty' },
+            h('h1', { text: mapOf(state, activeClass()).name }),
+            h('p', { text: 'This map is empty. Add a unit, then its lessons.' }),
+            h('button', { class: 'btn go big', type: 'button', onclick: addUnit }, icon('fa-plus'), ' Add your first unit')));
+        renderTeams();
+    }
+
     function renderSaga(focusUnitId) {
         const cls = activeClass();
         renderTopbar([]);
@@ -531,6 +552,7 @@
             scrollMain(sagaCache.scroll, false);
             return;
         }
+        if (!state.units.length) { renderEmptyMap(); return; }
         const L = sagaLayout();
         const current = currentPoint(L, cls);
 
@@ -597,7 +619,7 @@
             const stars = (cls.progress[p.lesson.id] || {}).stars || 0;
             const n = levelNumber(p.lesson);
             map.append(h('button', {
-                class: 'node' + (done ? ' done' : '') + (isCurrent ? ' current' : '') + (open ? '' : ' locked'),
+                class: 'node' + (done ? ' done' : '') + (isCurrent ? ' current' : '') + (open ? '' : ' locked') + (p.lesson.deck ? ' has-slides' : ''),
                 type: 'button', id: `node-${p.lesson.id}`,
                 style: { ...place(L, p.x, p.y), '--accent': themeOf(p.unit).accent },
                 'aria-label': `Level ${n}: ${p.lesson.title}${done ? `, complete, ${stars} stars` : open ? '' : ', locked'}`,
@@ -607,6 +629,7 @@
                 }
             },
             h('span', { class: 'node-face' }, open ? h('span', { class: 'node-num', text: String(n) }) : icon('fa-lock')),
+            p.lesson.deck ? h('span', { class: 'node-deck', title: 'Has slides' }, icon('fa-file-powerpoint')) : null,
             done ? starRow(stars) : null,
             (done || isCurrent || state.teacherMode) ? h('span', { class: 'node-title', text: p.lesson.title }) : null));
         });
@@ -623,13 +646,7 @@
         if (state.teacherMode) {
             map.append(h('button', {
                 class: 'btn go add-unit', type: 'button', style: place(L, 160, L.end.y - 52),
-                onclick: () => {
-                    const themes = Object.keys(PixelArt.THEMES);
-                    const unit = { id: uid(), title: 'New unit', theme: themes[state.units.length % themes.length], lessons: [], side: [] };
-                    state.units.push(unit);
-                    save();
-                    openUnitEditor(unit);
-                }
+                onclick: addUnit
             }, icon('fa-plus'), ' Add unit'));
         }
 
@@ -713,39 +730,170 @@
         return { total, best, bestXP: best ? byTeam[bestId] : 0 };
     }
 
-    // A checkpoint: the lesson title, how the class is doing, and "Lesson done".
+    const MARKS = ['Not yet', 'Almost', 'Yes'];
+
+    function findById(id) {
+        for (const unit of state.units) {
+            const lesson = unit.lessons.find(l => l.id === id);
+            if (lesson) return { unit, lesson };
+        }
+        return null;
+    }
+
+    function lessonInfo(id) {
+        const f = findById(id);
+        return f ? { unit: f.unit, lesson: f.lesson, number: levelNumber(f.lesson), done: lessonDone(activeClass(), f.lesson) } : null;
+    }
+
+    // Stars mean learning: the average of the goal marks (0 not yet, 1 almost, 2 yes).
+    function starsFor(marks) {
+        const avg = marks.reduce((a, m) => a + m, 0) / marks.length;
+        return avg >= 1.6 ? 3 : avg >= 0.8 ? 2 : 1;
+    }
+
+    // A checkpoint: the lesson, its goals and slides, how the class is doing.
     function openLevelCard(p) {
         const { unit, lesson } = p;
         const cls = activeClass();
         const prog = cls.progress[lesson.id] || {};
         const n = levelNumber(lesson);
+        const goals = lesson.goals || [];
         const strip = h('canvas', { class: 'card-strip', width: '300', height: '44', 'aria-hidden': 'true' });
         if (Looks.isPixel()) PixelArt.paintStrip(strip, themeOf(unit), lesson.id);
         else { strip.width = 600; strip.height = 88; Looks.paintStrip(strip, themeOf(unit)); }
         const xp = lessonXP(cls, lesson);
+        const marked = prog.complete && prog.marks;
+
+        const picker = h('input', { type: 'file', accept: '.pptx', hidden: true });
+        picker.addEventListener('change', () => { if (picker.files[0]) attachSlides(lesson.id, picker.files[0]); });
+        const choose = (label, cl) => h('button', { class: cl, type: 'button', onclick: () => picker.click() }, icon('fa-folder-open'), ` ${label}`);
+        const slides = lesson.deck
+            ? h('div', { class: 'lesson-deck' },
+                h('span', { class: 'lesson-deck-name' }, icon('fa-file-powerpoint'), ` ${lesson.deck.name}`),
+                choose('Change', 'btn small ghost'),
+                h('button', { class: 'btn small ghost', type: 'button', onclick: () => removeSlides(lesson.id) }, icon('fa-trash'), ' Remove'),
+                picker)
+            : h('div', { class: 'lesson-deck' }, choose('Add PowerPoint', 'btn ghost'), picker);
+        const showGoals = h('input', { type: 'checkbox', checked: state.showGoals !== false, onchange: e => { state.showGoals = e.target.checked; save(); } });
+
         const body = h('div', { class: 'level-card' },
             strip,
             h('span', { class: 'card-unit', text: `${unitLabel(unit)}: ${unit.title}` }),
             h('p', { class: 'big-line', text: lesson.title }),
             starRow(prog.stars || 0, 'card-stars'),
+            marked
+                ? h('ul', { class: 'goal-list marked' }, prog.marks.map(m => h('li', {}, h('span', { text: m.goal }), h('b', { class: 'mark-' + m.mark, text: MARKS[m.mark] }))))
+                : goals.length ? h('ul', { class: 'goal-list' }, goals.map(g => h('li', { text: g }))) : null,
+            slides,
+            lesson.deck && goals.length ? h('label', { class: 'check' }, showGoals, ' Show the goals first') : null,
             prog.complete
                 ? h('p', { class: 'muted', text: `Done${prog.completedAt ? ' on ' + new Date(prog.completedAt).toLocaleDateString('en-GB') : ''}.` })
                 : h('div', { class: 'card-xp' },
                     h('span', { class: 'card-xp-num', text: `${xp.total > 0 ? '+' : ''}${xp.total} XP` }),
                     h('span', { text: 'earned by the class this lesson' }),
                     xp.best && xp.bestXP > 0 ? h('span', { class: 'card-best', text: `Top team: ${xp.best.emoji} ${xp.best.name} (+${xp.bestXP})` }) : null));
-        openModal(`LESSON ${n}`, body, prog.complete ? [] : [{
-            label: 'Lesson done', primary: true, display: true, action: () => { closeModal(); completeCheckpoint(unit, lesson); }
-        }]);
+        openModal(`LESSON ${n}`, body, [
+            lesson.deck ? { label: 'Start', primary: true, display: true, action: () => { closeModal(); startLesson(lesson.id); } } : null,
+            prog.complete ? null : { label: 'Lesson done', primary: !lesson.deck, display: true, action: () => { closeModal(); completeCheckpoint(unit, lesson); } }
+        ]);
     }
 
-    function completeCheckpoint(unit, lesson) {
-        const cls = activeClass();
-        const progress = cls.progress[lesson.id] || (cls.progress[lesson.id] = {});
+    // Redraw an open checkpoint card (after its slides changed), and the map behind it.
+    function refreshCard(id) {
+        const p = sagaLayout().points.find(x => x.lesson && x.lesson.id === id);
+        const onMap = !['slides', 'leaderboard', 'shop'].includes(parseRoute().view);
+        if (onMap) renderSaga(null);
+        if (p && document.querySelector('.modal .level-card')) openLevelCard(p);
+    }
+
+    async function attachSlides(id, file) {
+        const name = await window.QuestSlides.attach(id, file);
+        const f = findById(id);
+        if (!name || !f) return;
+        f.lesson.deck = { name };
+        save();
+        refreshCard(id);
+    }
+
+    function removeSlides(id) {
+        const f = findById(id);
+        if (!f) return;
+        window.QuestSlides.forget(id);
+        delete f.lesson.deck;
+        save();
+        refreshCard(id);
+    }
+
+    // Lessons leaving the map take their slide copies with them.
+    function forgetDecks(lessons) {
+        lessons.forEach(l => { if (l.deck) window.QuestSlides.forget(l.id); });
+    }
+
+    async function startLesson(id) {
+        const f = findById(id);
+        if (!f) return;
+        const withGoals = state.showGoals !== false && (f.lesson.goals || []).length > 0;
+        if (!await window.QuestSlides.openLesson(id, withGoals)) {
+            delete f.lesson.deck;
+            save();
+            toast('The browser no longer has this PowerPoint. Add it again.');
+            return;
+        }
+        if (parseRoute().view !== 'slides') go('#/slides');
+    }
+
+    function celebrate() {
         play('win');
         if (typeof window.confetti === 'function' && !calm()) {
             window.confetti({ particleCount: 140, spread: 80, origin: { y: 0.6 } });
         }
+    }
+
+    // "Did we get there?": the class answers for each goal before the lesson closes.
+    let checking = null;
+    function checkLesson(id) {
+        const info = lessonInfo(id);
+        if (!info || info.done) return;
+        if (checking === id && document.querySelector('.modal .goal-check')) return;
+        const { unit, lesson } = info;
+        const goals = lesson.goals || [];
+        if (!goals.length) { completeCheckpoint(unit, lesson); return; }
+        checking = id;
+        const marks = goals.map(() => null);
+        const stars = h('div', { class: 'check-stars' });
+        const bonus = h('input', { type: 'checkbox', id: 'bonusXP', checked: true });
+        const rows = h('div', { class: 'goal-check' });
+        const finish = () => document.querySelector('.modal .modal-actions button.go');
+        const draw = () => {
+            const ready = marks.every(m => m !== null);
+            rows.replaceChildren(...goals.map((goal, i) => h('div', { class: 'goal-row' },
+                h('span', { text: goal }),
+                h('div', { class: 'goal-marks', role: 'radiogroup', 'aria-label': goal }, MARKS.map((label, m) => h('button', {
+                    type: 'button', role: 'radio', 'aria-checked': marks[i] === m ? 'true' : 'false',
+                    class: 'mark-' + m + (marks[i] === m ? ' on' : ''), onclick: () => { marks[i] = m; draw(); play('click'); }
+                }, label))))));
+            stars.replaceChildren(starRow(ready ? starsFor(marks) : 0, 'card-stars'));
+            if (finish()) finish().disabled = !ready;
+        };
+        openModal('DID WE GET THERE?', h('div', { class: 'level-complete' },
+            h('p', { class: 'big-line', text: lesson.title }),
+            rows, stars,
+            h('label', { class: 'check' }, bonus, ' Give every team +5 XP')),
+        [{
+            label: 'Back to the map', primary: true, action: () => {
+                if (marks.some(m => m === null)) return;
+                closeModal();
+                celebrate();
+                recordLessonDone(unit, lesson, starsFor(marks), bonus.checked, marks);
+                go(`#/unit/${unit.id}`);
+            }
+        }]);
+        draw();
+    }
+
+    function completeCheckpoint(unit, lesson) {
+        if ((lesson.goals || []).length) { checkLesson(lesson.id); return; }
+        celebrate();
         let stars = 3;
         const starPick = h('div', { class: 'star-pick', role: 'radiogroup', 'aria-label': 'How did the class do?' });
         const drawStars = () => {
@@ -771,7 +919,7 @@
         }]);
     }
 
-    function recordLessonDone(unit, lesson, stars, bonus) {
+    function recordLessonDone(unit, lesson, stars, bonus, marks) {
         const cls = activeClass();
         const progress = cls.progress[lesson.id] || (cls.progress[lesson.id] = {});
         const unitWasDone = unitDone(cls, unit);
@@ -779,6 +927,8 @@
         if (bonus) { const batch = 'lesson-' + Date.now(); cls.teams.forEach((t, i) => window.QuestPoints.award(i, 5, null, null, true, batch)); play('coin'); }
         progress.complete = true;
         progress.stars = Math.max(1, Math.min(3, stars || 3));
+        if (marks) progress.marks = lesson.goals.map((goal, i) => ({ goal, mark: marks[i] }));
+        else delete progress.marks;
         progress.completedAt = new Date(Date.now() + 1).toISOString();
         const unitIndex = state.units.indexOf(unit);
         if (!unitWasDone && unitDone(cls, unit) && state.units[unitIndex + 1]) {
@@ -787,25 +937,33 @@
         save();
     }
 
-    // The lesson the class is on now (the first open, unfinished checkpoint).
+    // The lesson in hand: the one on the slides, else the first open, unfinished checkpoint.
     function currentLesson() {
         const cls = activeClass();
+        const shown = window.QuestSlides.lessonId && document.body.classList.contains('presenting') && lessonInfo(window.QuestSlides.lessonId);
+        if (shown && !shown.done) return shown;
         const p = currentPoint(sagaLayout(), cls);
         return p && p.lesson && !lessonDone(cls, p.lesson) ? { unit: p.unit, lesson: p.lesson, number: levelNumber(p.lesson) } : null;
     }
 
     // From the phone: close the current lesson with stars, celebrate on the projector, stay on the slides.
-    function finishCurrentLesson(stars, bonus) {
+    function finishCurrentLesson(stars, bonus, marks) {
         const cur = currentLesson();
         if (!cur) return null;
-        play('win');
-        if (typeof window.confetti === 'function' && !calm()) window.confetti({ particleCount: 140, spread: 80, origin: { y: 0.6 } });
-        recordLessonDone(cur.unit, cur.lesson, stars, bonus);
+        const goals = cur.lesson.goals || [];
+        const marked = Array.isArray(marks) && goals.length && marks.length === goals.length && marks.every(m => [0, 1, 2].includes(m)) ? marks : null;
+        if (marked) stars = starsFor(marked);
+        if (document.querySelector('.modal .goal-check, .modal .star-pick')) closeModal();
+        const fromSlides = window.QuestSlides.lessonId === cur.lesson.id && parseRoute().view === 'slides';
+        celebrate();
+        recordLessonDone(cur.unit, cur.lesson, stars, bonus, marked);
         window.QuestPoints && document.body.classList.add('peek-teams');
         setTimeout(() => document.body.classList.remove('peek-teams'), 3000);
         toast(`Lesson complete! ${'⭐'.repeat(Math.max(1, Math.min(3, stars || 3)))}${bonus ? '  +5 XP for every team' : ''}`);
         sagaCache = null;
-        if (parseRoute().view !== 'slides') render();
+        if (fromSlides) go(`#/unit/${cur.unit.id}`);   // started from the map: end on the map
+        else if (parseRoute().view !== 'slides') render();
+        else window.QuestSlides.refresh();
         return cur;
     }
 
@@ -878,6 +1036,7 @@
             {
                 label: 'Delete unit', danger: true, action: () => {
                     if (!confirm(`Delete "${unit.title}" and all its lessons? This cannot be undone.`)) return;
+                    forgetDecks(unit.lessons);
                     state.units = state.units.filter(u => u.id !== unit.id);
                     save(); closeModal(); go('#/world');
                 }
@@ -888,23 +1047,28 @@
     // A checkpoint is just a lesson title (the lesson itself lives in the teacher's slides).
     function openCheckpointEditor(unit, lesson) {
         const isNew = !lesson;
-        const title = h('input', { type: 'text', value: lesson ? lesson.title : '', placeholder: 'e.g. Hi! How are you?' });
+        const title = h('input', { type: 'text', value: lesson ? lesson.title : '', placeholder: 'Lesson title' });
+        const goals = h('textarea', { rows: '4', placeholder: 'One per line, e.g. Name the parts of a plant' });
+        goals.value = ((lesson && lesson.goals) || []).join('\n');
+        const goalList = () => goals.value.split('\n').map(g => g.trim()).filter(Boolean).slice(0, 6);
         openModal(isNew ? 'ADD LESSON' : 'EDIT LESSON', h('div', { class: 'form' },
             field('Lesson title', title),
+            field('Goals for the class (up to 6)', goals),
             h('p', { class: 'muted small', text: `In ${unitLabel(unit)}: ${unit.title}` })),
         [
             {
                 label: 'Save', primary: true, action: () => {
                     const t = title.value.trim();
                     if (!t) { title.focus(); toast('Give the lesson a title.'); return; }
-                    if (isNew) unit.lessons.push({ id: uid(), title: t });
-                    else lesson.title = t;
+                    if (isNew) unit.lessons.push({ id: uid(), title: t, goals: goalList() });
+                    else { lesson.title = t; lesson.goals = goalList(); }
                     save(); closeModal(); render();
                 }
             },
             isNew ? null : {
                 label: 'Delete lesson', danger: true, action: () => {
                     if (!confirm(`Delete "${lesson.title}"?`)) return;
+                    forgetDecks([lesson]);
                     unit.lessons = unit.lessons.filter(l => l.id !== lesson.id);
                     save(); closeModal(); go(`#/unit/${unit.id}`);
                 }
@@ -941,8 +1105,10 @@
                 class: 'btn small ghost', type: 'button', title: `Give every team a ${set.name.toLowerCase()} icon`,
                 onclick: () => Array.from(list.children).forEach((r, i) => { r.querySelector('.emoji-in').value = set.icons[i % set.icons.length]; })
             }, `${set.icons[0]} ${set.name}`)));
+        const map = mapChoice(cls.mapId);
         openModal('Teams and classes', h('div', { class: 'form' },
             field('Class name', className),
+            map.nodes,
             h('p', { class: 'muted', text: 'Teams only, no learner names: nothing personal is stored. Reset points clears XP, coins, badges and the class goal.' }),
             sets,
             list,
@@ -958,6 +1124,8 @@
             {
                 label: 'Save', primary: true, action: () => {
                     cls.name = className.value.trim() || cls.name;
+                    cls.mapId = map.take();
+                    lastMascot = null;
                     cls.teams = Array.from(list.children).map(r => {
                         const q = sel => r.querySelector(sel);
                         return {
@@ -970,21 +1138,7 @@
                     save(); closeModal(); render();
                 }
             },
-            {
-                label: 'Add another class', action: () => {
-                    const name = prompt('Class name (e.g. 1AC1):');
-                    if (!name) return;
-                    const c = {
-                        id: uid(), name: name.trim(), progress: {}, unlocked: [],
-                        teams: [['G1', '🦁'], ['G2', '🐯'], ['G3', '🐻'], ['G4', '🐱'], ['G5', '🐸'], ['G6', '🦊']].map(([n, e]) => ({ name: n, emoji: e, xp: 0 }))
-                    };
-                    state.classes.push(c);
-                    state.activeClassId = c.id;
-                    window.QuestPoints.ensure(state);
-                    save(); closeModal(); render();
-                    toast(`${c.name} added. Its progress is separate.`);
-                }
-            },
+            { label: 'Add another class', action: openNewClass },
             state.classes.length > 1 ? {
                 label: 'Delete this class', danger: true, action: () => {
                     if (!confirm(`Delete ${cls.name} and its progress?`)) return;
@@ -1006,13 +1160,13 @@
                 try { data = JSON.parse(text); } catch (e) { toast('That file is not a Quest Map backup.'); return; }
                 if (!validState(data)) { toast('That file is not a Quest Map backup.'); return; }
                 if (!confirm('Replace everything here with this backup?')) return;
-                state = data;
+                state = prepare(data);
                 save(); closeModal(); go('#/world');
                 toast('Backup restored.');
             });
         });
         openModal('Backup', h('div', { class: 'form' },
-            h('p', { text: 'Progress is saved in this browser only. Download a backup to move it to another computer or keep it safe.' }),
+            h('p', { text: 'Progress is saved in this browser only. Download a backup to move it to another computer or keep it safe. PowerPoints are not inside it: keep your own files.' }),
             field('Restore from a backup file', fileInput)),
         [{
             label: 'Download backup', primary: true, action: () => {
@@ -1050,7 +1204,7 @@
             tile('fa-hand-sparkles', 'Behaviour points', 'The reasons you give or take points for, and how many.', () => window.QuestPoints.openReasonsEditor()),
             tile('fa-store', 'Reward shop', 'The privileges teams can buy with their coins.', () => window.QuestPoints.openRewardsEditor()),
             tile('fa-flag-checkered', 'Class goal', 'One shared XP bar towards a whole-class reward.', () => window.QuestPoints.openGoalEditor()),
-            tile('fa-book-open', 'Curriculum', 'Put a book\'s units and lesson titles on the map (Spotlight 1).', openCurriculum),
+            tile('fa-map', 'Maps', 'Your courses: rename them, or save and open map files.', openMaps),
             tile('fa-music', 'Sound and music', 'Turn music and sound effects on or off, set the volume.', openSoundSettings),
             tile('fa-floppy-disk', 'Backup', 'Download or restore everything.', openBackup)), []);
     }
@@ -1063,25 +1217,179 @@
         });
     }
 
-    function openCurriculum() {
-        const books = window.PIXELEARN_CURRICULA || {};
-        const keys = Object.keys(books);
-        const list = h('div', { class: 'plan-list' }, keys.map(k => {
-            const b = books[k];
-            const lessons = b.units.reduce((n, u) => n + u.lessons.length, 0);
-            return h('button', {
-                class: 'btn ghost', type: 'button', onclick: () => {
-                    if (!confirm(`Replace the whole map with ${b.name} (${b.units.length} units, ${lessons} lessons)? Lessons you wrote and every class's progress on them will be removed. Download a backup first if you need them.`)) return;
-                    state.units = unitsFromCurriculum(k);
-                    state.classes.forEach(c => { c.progress = {}; c.unlocked = []; });
-                    save(); closeModal(); go('#/world');
-                    toast(`${b.name} is on the map.`);
+    /* ---- classes and maps ---- */
+
+    function switchClass(id) {
+        if (!state.classes.some(c => c.id === id)) return;
+        state.activeClassId = id;
+        lastMascot = null;
+        sagaCache = null;
+        save();
+        if (parseRoute().view === 'world') render(); else go('#/world');
+    }
+
+    // The first lesson a class has not finished, on its own map.
+    function nextLessonOf(cls) {
+        const all = mapOf(state, cls).units.flatMap(u => u.lessons);
+        if (!all.length) return 'No lessons yet';
+        const l = all.find(x => !lessonDone(cls, x));
+        return l ? l.title : 'All lessons done';
+    }
+
+    function classList() {
+        return state.classes.map(c => ({ id: c.id, name: c.name, map: mapOf(state, c).name, next: nextLessonOf(c) }));
+    }
+
+    function openClassPicker() {
+        openModal('WHICH CLASS?', h('div', { class: 'class-cards' }, classList().map(c => h('button', {
+            class: 'class-card' + (c.id === state.activeClassId ? ' on' : ''), type: 'button',
+            onclick: () => { closeModal(); switchClass(c.id); toast(`Now playing with ${c.name}`); }
+        }, h('strong', { text: c.name }), h('span', { text: c.map }), h('span', { class: 'class-next', text: `Next: ${c.next}` })))), []);
+    }
+
+    function newTeams() {
+        return [['G1', '🦁'], ['G2', '🐯'], ['G3', '🐻'], ['G4', '🐱'], ['G5', '🐸'], ['G6', '🦊']].map(([name, emoji]) => ({ name, emoji, xp: 0 }));
+    }
+
+    // "Which map does this class follow?": an existing one, or a new empty one.
+    function mapChoice(current) {
+        const pick = h('select', { 'aria-label': 'Map' },
+            state.maps.map(m => h('option', { value: m.id, selected: m.id === current, text: m.name })),
+            h('option', { value: 'new', text: '+ New empty map' }));
+        const name = h('input', { type: 'text', class: 'map-name', placeholder: 'e.g. Grade 7 Science' });
+        const nameField = field('Name of the new map', name);
+        nameField.hidden = true;
+        pick.addEventListener('change', () => { nameField.hidden = pick.value !== 'new'; });
+        const take = () => {
+            if (pick.value !== 'new') return pick.value;
+            const map = newMap(name.value.trim() || `Map ${state.maps.length + 1}`);
+            state.maps.push(map);
+            return map.id;
+        };
+        return { nodes: [field('Map this class follows', pick), nameField], take };
+    }
+
+    function openNewClass() {
+        const name = h('input', { type: 'text', class: 'class-name', placeholder: 'e.g. 7B' });
+        const map = mapChoice(activeClass().mapId);
+        openModal('NEW CLASS', h('div', { class: 'form' }, field('Class name', name), map.nodes), [{
+            label: 'Add class', primary: true, action: () => {
+                if (!name.value.trim()) { name.focus(); toast('Give the class a name.'); return; }
+                const c = { id: uid(), name: name.value.trim(), mapId: map.take(), teams: newTeams(), progress: {}, unlocked: [] };
+                state.classes.push(c);
+                window.QuestPoints.ensure(state);
+                closeModal();
+                switchClass(c.id);
+                toast(`${c.name} added. Its points and progress are separate.`);
+            }
+        }]);
+    }
+
+    // A map as a file, to give to another teacher: units, lesson titles and goals. No ids,
+    // no progress, no class, no PowerPoint.
+    function mapFile(id) {
+        const map = state.maps.find(m => m.id === id);
+        return map && {
+            pixelearnMap: 1, name: map.name,
+            units: map.units.map(u => ({
+                label: u.label, title: u.title, theme: u.theme,
+                lessons: u.lessons.map(l => ({ title: l.title, goals: l.goals || [] }))
+            }))
+        };
+    }
+
+    // Returns the new map, or null when this is not a map file.
+    function addMapFile(data) {
+        const text = v => (typeof v === 'string' ? v.trim().slice(0, 120) : '');
+        if (!data || data.pixelearnMap !== 1 || !Array.isArray(data.units)) return null;
+        const units = data.units.filter(u => u && Array.isArray(u.lessons)).slice(0, 60).map(u => Object.assign({
+            id: uid(), title: text(u.title) || 'Unit', theme: PixelArt.THEMES[u.theme] ? u.theme : 'city',
+            lessons: u.lessons.filter(l => l && text(l.title)).slice(0, 80).map(l => ({
+                id: uid(), title: text(l.title), goals: (Array.isArray(l.goals) ? l.goals : []).map(text).filter(Boolean).slice(0, 6)
+            }))
+        }, text(u.label) ? { label: text(u.label) } : null));
+        const map = newMap(text(data.name) || 'Map from a file', units);
+        state.maps.push(map);
+        save();
+        return map;
+    }
+
+    function saveFile(filename, data) {
+        const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })), download: filename });
+        document.body.append(a);
+        a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    }
+
+    function openMapPicker() {
+        const input = h('input', { type: 'file', accept: 'application/json,.json', hidden: true });
+        input.addEventListener('change', () => {
+            if (!input.files[0]) return;
+            input.files[0].text().then(t => {
+                let map = null;
+                try { map = addMapFile(JSON.parse(t)); } catch (e) { map = null; }
+                if (!map) { toast('That file is not a Pixelearn map.'); return; }
+                const cls = activeClass();
+                if (confirm(`"${map.name}" is added. Use it for ${cls.name} now?`)) {
+                    cls.mapId = map.id;
+                    delete state.welcome;
+                    save(); closeModal(); switchClass(cls.id);
+                } else openMaps();
+            });
+        });
+        return { input, open: () => input.click() };
+    }
+
+    function openMaps() {
+        const picker = openMapPicker();
+        const rows = state.maps.map(map => {
+            const users = state.classes.filter(c => c.mapId === map.id).map(c => c.name);
+            const lessons = map.units.reduce((n, u) => n + u.lessons.length, 0);
+            const name = h('input', { type: 'text', value: map.name, 'aria-label': 'Map name' });
+            name.addEventListener('change', () => { map.name = name.value.trim() || map.name; name.value = map.name; save(); });
+            return h('div', { class: 'map-row' },
+                h('div', { class: 'field' }, name),
+                h('span', { class: 'muted small', text: `${map.units.length} units, ${lessons} lessons. ${users.length ? 'Used by ' + users.join(', ') : 'No class uses it'}` }),
+                h('div', { class: 'row-actions' },
+                    h('button', { class: 'btn small ghost', type: 'button', onclick: () => saveFile(`${map.name.replace(/[\\/:*?"<>|]+/g, ' ')}.json`, mapFile(map.id)) }, icon('fa-floppy-disk'), ' Save as file'),
+                    users.length ? null : h('button', {
+                        class: 'btn small ghost', type: 'button', onclick: () => {
+                            if (!confirm(`Delete the map "${map.name}"? This cannot be undone.`)) return;
+                            forgetDecks(map.units.flatMap(u => u.lessons));
+                            state.maps = state.maps.filter(m => m !== map);
+                            save(); openMaps();
+                        }
+                    }, icon('fa-trash'), ' Delete')));
+        });
+        openModal('MAPS', h('div', { class: 'form' },
+            h('p', { text: 'A map is one course: your units, lessons and goals. Classes on the same map share the lessons, not the points or progress. To choose a class\'s map, open Teams and classes.' }),
+            rows,
+            h('p', { class: 'muted small', text: 'A map file holds titles and goals only: no points, names or PowerPoints.' }),
+            picker.input),
+        [{ label: 'Open a map file', action: picker.open }]);
+    }
+
+    // First run: the teacher names their class and their map. Nothing is filled in for them.
+    function openWelcome() {
+        const cls = activeClass();
+        const name = h('input', { type: 'text', placeholder: 'e.g. 7B' });
+        const map = h('input', { type: 'text', placeholder: 'e.g. Grade 7 Science' });
+        const picker = openMapPicker();
+        openModal('WELCOME', h('div', { class: 'form' },
+            field('Your class', name),
+            field('Name of its map (your course)', map),
+            picker.input),
+        [
+            { label: 'I have a map file', action: picker.open },
+            {
+                label: 'Start', primary: true, action: () => {
+                    cls.name = name.value.trim() || cls.name;
+                    mapOf(state, cls).name = map.value.trim() || mapOf(state, cls).name;
+                    delete state.welcome;
+                    save(); closeModal(); render();
                 }
-            }, icon('fa-book-open'), ` ${b.name}: ${b.units.length} units, ${lessons} lessons`);
-        }));
-        openModal('CURRICULUM', h('div', { class: 'form' },
-            h('p', { text: 'Puts a book\'s units and lesson titles on the map as checkpoints for the class\'s journey. Nothing from the book itself (texts, images) is stored.' }),
-            list), []);
+            }
+        ]);
     }
 
     function openSoundSettings() {
@@ -1201,6 +1509,15 @@
         if (key === 's' || key === 'S') { e.preventDefault(); go('#/shop'); return; }
     }
 
+    // Ask "Which class?" once per browser session, not on every reload in the middle of a lesson.
+    function classChosen() {
+        try {
+            if (sessionStorage.getItem('pixelearnClassChosen')) return true;
+            sessionStorage.setItem('pixelearnClassChosen', '1');
+        } catch (e) { /* private window: ask */ }
+        return false;
+    }
+
         function boot() {
         state = loadState();
         if (window.QuestAudio) {
@@ -1220,6 +1537,8 @@
             navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {});
         }
         render();
+        if (state.welcome) openWelcome();
+        else if (state.classes.length > 1 && !classChosen()) openClassPicker();
         const splash = document.getElementById('splash');
         if (splash) {
             splash.classList.add('gone');
@@ -1244,7 +1563,16 @@
         pickTeam: () => pickTeam(),
         lastPick: () => pickTeam.last || null,
         currentLesson: () => currentLesson(),
-        finishCurrentLesson: (stars, bonus) => finishCurrentLesson(stars, bonus),
+        finishCurrentLesson: (stars, bonus, marks) => finishCurrentLesson(stars, bonus, marks),
+        lessonInfo: id => lessonInfo(id),
+        classList: () => classList(),
+        switchClass: id => switchClass(id),
+        openNewClass: () => openNewClass(),
+        mapFile: id => mapFile(id),
+        addMapFile: data => addMapFile(data),
+        checkLesson: id => checkLesson(id),
+        startLesson: id => startLesson(id),
+        attachSlides: (id, file) => attachSlides(id, file),
         teamColour: (team, i) => teamColour(team, i),
         go: hash => go(hash)
     };

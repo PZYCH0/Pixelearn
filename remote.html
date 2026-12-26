@@ -14,7 +14,7 @@
     <header class="r-top">
         <span class="r-dot" id="dot" aria-hidden="true"></span>
         <span id="status">Connecting…</span>
-        <span class="r-class" id="className"></span>
+        <button class="r-class" id="className" type="button" title="Change class"></button>
     </header>
 
     <main id="main" hidden>
@@ -61,6 +61,7 @@
             <div class="r-card" id="lessonCard">
                 <span class="r-muted small">Lesson on the map</span>
                 <strong id="lessonTitle">–</strong>
+                <button class="r-btn" id="lessonStart" type="button" hidden><i class="fa-solid fa-play"></i><span>Start the lesson</span></button>
                 <button class="r-btn r-go" id="lessonDone" type="button"><i class="fa-solid fa-flag-checkered"></i><span>Lesson done</span></button>
             </div>
             <details class="r-notes" id="todayBox"><summary><i class="fa-solid fa-lock"></i> Today (only you see this)</summary><div id="today"></div></details>

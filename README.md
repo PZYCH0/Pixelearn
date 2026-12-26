@@ -28,7 +28,7 @@ account, no CDN.
     (individual / pair / group work: shown big on the projector, then kept as a small sign in
     the corner; tap again to hide). On the laptop: **W** or **Mode** in the slide controls.
   - **Class**: tap a team for +1, hold it for the reasons; +1 everyone; undo last; lesson done
-    with stars; open Champions or the shop on the projector.
+    (mark the goals); open Champions or the shop on the projector.
   - **Tools**: timer (presets, +1 minute, the phone vibrates when time is up), random team,
     dice, group maker (names typed on the phone, never saved), noise meter.
 - **Ask the class** (phone Class tab, or **Q**): a few seconds to think, then a team and a
@@ -44,9 +44,20 @@ account, no CDN.
   team with the most of a reason in the last 7 days ("Speakers of the week").
 - **Reward shop**: teams spend coins on privileges you choose. Spending never lowers XP or rank.
 - **Class goal**: one shared bar; when every team's points fill it, the whole class wins.
-- **The journey**: each unit is a region of the map, each lesson a checkpoint (title only).
-  At the end of a lesson, tap the checkpoint, "Lesson done", rate the class, and the guide
-  walks on. Finish a unit's last lesson to open the gate to the next one.
+- **Maps and classes**: nothing is preloaded. A **map** is one course in your own words
+  ("Grade 7 Science", "Chess club"): units, lessons and goals. Each **class** follows the map
+  you choose and keeps its own teams, points and progress. With two classes or more, Pixelearn
+  asks **Which class?** when it opens, and the phone can switch class (tap its name).
+  A map can be saved as a file and opened by another teacher (titles and goals only).
+- **The journey**: each unit is a region of the map, each lesson a checkpoint with its goals.
+  Finish a unit's last lesson to open the gate to the next one.
+- **A lesson from the map**: tap a checkpoint and **Add PowerPoint** (once). In class, **Start**
+  shows the goals, then your slides. After the last slide comes **Did we get there?**: mark each
+  goal Not yet, Almost or Yes. The marks make the stars, and you are back on the map. **Finish
+  lesson** in the slide bar does the same if you stop early. The phone can start the lesson and
+  mark the goals. To add slides to a locked lesson ahead of time, switch to Teacher mode.
+  Pixelearn keeps a copy of each PowerPoint in this browser: after editing a file, use
+  **Change** to add it again, and keep your originals (a Backup does not include them).
 - **Toolbox**: timer and stopwatch, noise meter with traffic light, random picker, dice,
   group maker (pairs, 3s, 4s), QR code, big-text board.
 - **Tic-Tac-Tense**: two teams, verb tenses, XP for the winners.
@@ -67,8 +78,8 @@ Team icons (8 icon sets or any emoji) and colours are in **Teams and classes**.
 ## Teacher mode
 
 Switch from Class to Teacher in the top bar for the **Teacher desk**: teams and classes,
-behaviour points (reasons and values), reward shop, class goal, curriculum (Spotlight 1 unit
-and lesson titles), sound and music, backup.
+behaviour points (reasons and values), reward shop, class goal, maps (rename, save as a
+file, open a file); edit a lesson to change its goals, sound and music, backup.
 
 Everything is saved in this browser, per class. Use **Backup** to move it to another
 computer. Teams only: no learner names are stored (Morocco's law 09-08); names typed into
@@ -96,7 +107,6 @@ scripts/quest-ui.js           DOM helpers, pixel dropdowns, Back-aware windows
 scripts/pixel-art.js          sprites and scenery, drawn on a canvas (no image files)
 scripts/looks.js              the nine looks, accent, text size, effects; smooth map painter
 styles/looks.css              colours, fonts and shapes for every look except pixel
-scripts/curricula.js          Spotlight 1: unit and lesson titles only (no textbook content)
 assets/vendor/                fonts (Carlito for Calibri decks, plus the looks' fonts, all OFL), icons, confetti, QR code library, bundled
 ```
 

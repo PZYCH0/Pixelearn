@@ -211,13 +211,13 @@
         settle(s);
         state = s;
         status('Connected', true);
-        $('className').textContent = s.className || '';
+        $('className').textContent = !s.className ? '' : (s.classes || []).length > 1 ? `${s.className} ▾` : s.className;
 
         // bottom bar
         const sl = s.slides;
-        $('slideNum').textContent = sl ? `${sl.index + 1} / ${sl.total}` : '';
+        $('slideNum').textContent = !sl ? '' : sl.cover ? 'Goals' : `${sl.index + 1} / ${sl.total}`;
         $('prev').disabled = !sl || sl.index === 0;
-        $('nextLabel').textContent = !sl ? 'SHOW SLIDES' : s.route !== 'slides' ? 'BACK TO SLIDES' : sl.clicksLeft ? `REVEAL (${sl.clicksLeft})` : sl.index + 1 >= sl.total ? 'END' : 'NEXT SLIDE';
+        $('nextLabel').textContent = !sl ? 'SHOW SLIDES' : s.route !== 'slides' ? 'BACK TO SLIDES' : sl.cover ? 'SLIDE 1' : sl.clicksLeft ? `REVEAL (${sl.clicksLeft})` : atLessonEnd(s) ? 'FINISH LESSON' : sl.index + 1 >= sl.total ? 'END' : 'NEXT SLIDE';
 
         // slides tab
         paintSlides(s);
@@ -233,6 +233,7 @@
         paintTeams(s.teams);
         $('lessonTitle').textContent = s.lesson ? `${s.lesson.number}. ${s.lesson.title}` : 'All lessons done';
         $('lessonDone').disabled = !s.lesson;
+        $('lessonStart').hidden = !(s.lesson && s.lesson.hasSlides && !s.lesson.onSlides);
         document.querySelectorAll('[data-route]').forEach((b) => b.classList.toggle('on', b.dataset.route === s.route));
 
         // ask, today, hide scores
@@ -417,25 +418,62 @@
         openSheet('Group maker', wrap, 'r-sheet-plain');
     }
 
+    // The last slide of a lesson started from the map: time to ask "Did we get there?".
+    function atLessonEnd(s) {
+        const sl = s && s.slides;
+        return !!(sl && s.lesson && s.lesson.onSlides && !sl.cover && !sl.clicksLeft && sl.index + 1 >= sl.total);
+    }
+
     function openLessonDone() {
         if (!state || !state.lesson) return;
+        const { id, number, title, goals = [] } = state.lesson;
         let stars = 3, bonus = true;
-        const wrap = document.createElement('div');
-        wrap.className = 'r-form';
-        const starRow = document.createElement('div');
-        starRow.className = 'r-stars';
-        const paintStars = () => starRow.replaceChildren(...[1, 2, 3].map((n) => sheetButton(n <= stars ? '⭐' : '☆', 'r-star', () => { stars = n; paintStars(); }, true)));
-        paintStars();
+        const marks = goals.map(() => null);
+        const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' });
+        const wrap = el('div', 'r-form');
         const bonusBtn = sheetButton('', 'r-chip on', (b) => { bonus = !bonus; b.classList.toggle('on', bonus); b.innerHTML = bonus ? '✓ +5 XP for every team' : '+5 XP for every team'; }, true);
         bonusBtn.innerHTML = '✓ +5 XP for every team';
-        const ok = sheetButton('<i class="fa-solid fa-flag-checkered"></i> Finish the lesson', 'r-go r-wide', () => send('lesson', { stars, bonus }));
-        wrap.append(Object.assign(document.createElement('p'), { className: 'r-muted', textContent: 'How did the class do?' }), starRow, bonusBtn, ok);
-        openSheet(`${state.lesson.number}. ${state.lesson.title}`, wrap, 'r-sheet-plain');
+        const ok = sheetButton('<i class="fa-solid fa-flag-checkered"></i> Finish the lesson', 'r-go r-wide', () => send('lesson', goals.length ? { id, marks, bonus } : { id, stars, bonus }));
+
+        let question;
+        if (goals.length) {
+            const rows = el('div', 'goal-rows');
+            const paintMarks = () => {
+                rows.replaceChildren(...goals.map((goal, i) => {
+                    const row = el('div', 'goal-row');
+                    const buttons = el('div', 'r-marks');
+                    buttons.append(...['Not yet', 'Almost', 'Yes'].map((label, m) => sheetButton(label, 'r-chip' + (marks[i] === m ? ' on' : ''), () => { marks[i] = m; paintMarks(); }, true)));
+                    row.append(el('span', '', goal), buttons);
+                    return row;
+                }));
+                ok.disabled = marks.some((m) => m === null);
+            };
+            paintMarks();
+            question = [el('p', 'r-muted', 'Did we get there?'), rows];
+        } else {
+            const starRow = el('div', 'r-stars');
+            const paintStars = () => starRow.replaceChildren(...[1, 2, 3].map((n) => sheetButton(n <= stars ? '⭐' : '☆', 'r-star', () => { stars = n; paintStars(); }, true)));
+            paintStars();
+            question = [el('p', 'r-muted', 'How did the class do?'), starRow];
+        }
+        wrap.append(...question, bonusBtn, ok);
+        openSheet(`${number}. ${title}`, wrap, 'r-sheet-plain');
+    }
+
+    function openClasses() {
+        if (!state || (state.classes || []).length < 2) return;
+        openSheet('Which class?', state.classes.map((c) => sheetButton(
+            `<b>${esc(c.name)}</b><br><span class="small">${esc(c.map)} · Next: ${esc(c.next)}</span>`,
+            'r-wide' + (c.id === state.classId ? ' on' : ''), () => send('class', { id: c.id }))), 'r-sheet-plain r-classes');
     }
 
     /* ---------------- buttons ---------------- */
 
-    $('next').onclick = () => send(state && state.route !== 'slides' && state.slides ? 'goto' : 'next', state && state.route !== 'slides' && state.slides ? { slide: state.slides.index } : {});
+    $('next').onclick = () => {
+        const away = state && state.route !== 'slides' && state.slides;
+        send(away ? 'goto' : 'next', away ? { slide: state.slides.index } : {});
+        if (atLessonEnd(state)) openLessonDone();  // mark the goals here; the projector asks the class too
+    };
     $('prev').onclick = () => send('prev');
     $('audio').onclick = () => send('audio');
     $('pick').onclick = () => send('pick');
@@ -484,6 +522,8 @@
     $('allPlus').onclick = () => send('all', { pts: 1 });
     $('undo').onclick = () => send('undo');
     $('lessonDone').onclick = openLessonDone;
+    $('className').onclick = openClasses;
+    $('lessonStart').onclick = () => { if (state && state.lesson) send('startLesson', { id: state.lesson.id }); };
     document.querySelectorAll('[data-route]').forEach((b) => { b.onclick = () => send('go', { route: b.dataset.route }); });
     $('timerToggle').onclick = () => send('timer');
     $('timerPlus').onclick = () => send('minute');

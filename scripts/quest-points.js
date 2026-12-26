@@ -24,7 +24,7 @@
     ];
 
     const DEFAULT_REASONS = [
-        { id: 'speak', label: 'Speaking English', icon: 'fa-comments', pts: 1 },
+        { id: 'speak', label: 'Taking part', icon: 'fa-comments', pts: 1 },
         { id: 'team', label: 'Teamwork', icon: 'fa-people-group', pts: 1 },
         { id: 'help', label: 'Helping others', icon: 'fa-hand-holding-heart', pts: 2 },
         { id: 'answer', label: 'Great answer', icon: 'fa-lightbulb', pts: 1 },
@@ -35,7 +35,7 @@
     ];
 
     const CROWN_TITLES = {
-        speak: 'Speakers of the week', team: 'Team players of the week', help: 'Helpers of the week',
+        speak: 'Most active this week', team: 'Team players of the week', help: 'Helpers of the week',
         answer: 'Bright sparks of the week', effort: 'Hard workers of the week', ontime: 'Early birds of the week'
     };
 

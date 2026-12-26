@@ -1,0 +1,395 @@
+{
+ "pixelearnMap": 1,
+ "name": "Spotlight 1",
+ "units": [
+  {
+   "label": "Welcome mini-unit",
+   "title": "Welcome to English!",
+   "theme": "city",
+   "lessons": [
+    {
+     "title": "Welcome to English",
+     "goals": [
+      "Classroom language",
+      "English alphabet",
+      "Numbers 1–10",
+      "Days of the week"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Unit 1",
+   "title": "Hello, nice to meet you!",
+   "theme": "coast",
+   "lessons": [
+    {
+     "title": "Hi! How are you?",
+     "goals": [
+      "Basic greetings",
+      "Names",
+      "Spelling names",
+      "Present simple of to be (I am, you are)"
+     ]
+    },
+    {
+     "title": "Where are you from?",
+     "goals": [
+      "Countries",
+      "Nationalities",
+      "Ages",
+      "Numbers 0–20",
+      "Wh- questions (Where, How old)"
+     ]
+    },
+    {
+     "title": "DEAR Story",
+     "goals": [
+      "Pleasure reading (The Red Raincoat) and building reading routines"
+     ]
+    },
+    {
+     "title": "Meet my family!",
+     "goals": [
+      "Family members",
+      "Introducing people",
+      "Subject pronouns (he, she, they)"
+     ]
+    },
+    {
+     "title": "Culture & Fun Review",
+     "goals": [
+      "Greeting etiquette around Morocco and the world",
+      "Review games"
+     ]
+    },
+    {
+     "title": "He is tall!",
+     "goals": [
+      "Physical descriptions",
+      "Adjectives",
+      "Capitalization/punctuation rules"
+     ]
+    },
+    {
+     "title": "Lisa has an orange phone.",
+     "goals": [
+      "Everyday objects",
+      "Colors",
+      "The verb have / has"
+     ]
+    },
+    {
+     "title": "Unit Test, Task & Self-Assessment",
+     "goals": [
+      "Quiz",
+      "Progress check",
+      "\"About Me\" or Family Tree project"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Unit 2",
+   "title": "This is our school!",
+   "theme": "forest",
+   "lessons": [
+    {
+     "title": "Is this your book?",
+     "goals": [
+      "Classroom objects and demonstratives (this, that, these, those)"
+     ]
+    },
+    {
+     "title": "There is a library.",
+     "goals": [
+      "School rooms/facilities",
+      "There is / there are",
+      "Asking for help"
+     ]
+    },
+    {
+     "title": "DEAR Story",
+     "goals": [
+      "Pleasure reading and scanning texts for key details"
+     ]
+    },
+    {
+     "title": "Culture & Fun Review",
+     "goals": [
+      "Comparing schools and classrooms around the world",
+      "Review games"
+     ]
+    },
+    {
+     "title": "This is my school.",
+     "goals": [
+      "Giving directions around school and prepositions of place"
+     ]
+    },
+    {
+     "title": "School Subjects",
+     "goals": [
+      "Naming school subjects and expressing preferences"
+     ]
+    },
+    {
+     "title": "We study English.",
+     "goals": [
+      "School schedules",
+      "Days/times",
+      "Basic present simple statements"
+     ]
+    },
+    {
+     "title": "Unit Test, Task & Self-Assessment",
+     "goals": [
+      "Quiz",
+      "Progress check",
+      "School map or video tour project"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Unit 3",
+   "title": "Tell me about your day!",
+   "theme": "mountain",
+   "lessons": [
+    {
+     "title": "I eat breakfast at seven.",
+     "goals": [
+      "Daily routines and affirmative present simple verbs"
+     ]
+    },
+    {
+     "title": "What time is it?",
+     "goals": [
+      "Telling time",
+      "Numbers 20–100",
+      "Time expressions (in the morning, at night)"
+     ]
+    },
+    {
+     "title": "DEAR Story",
+     "goals": [
+      "Pleasure reading",
+      "Predicting",
+      "Making inferences"
+     ]
+    },
+    {
+     "title": "After-School Activities",
+     "goals": [
+      "Before/after-school habits and sequencing with before / after"
+     ]
+    },
+    {
+     "title": "Culture & Fun Review",
+     "goals": [
+      "Daily routines of teens globally and cultural sensitivity in Morocco"
+     ]
+    },
+    {
+     "title": "Let's hang out!",
+     "goals": [
+      "Inviting friends",
+      "Accepting/declining",
+      "Real-world English (wanna, gonna)"
+     ]
+    },
+    {
+     "title": "Weekly Schedules",
+     "goals": [
+      "Asking Wh- questions about routines and writing connected sentences"
+     ]
+    },
+    {
+     "title": "Unit Test, Task & Self-Assessment",
+     "goals": [
+      "Quiz",
+      "Progress check",
+      "Weekly planner or club poster project"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Unit 4",
+   "title": "Come to my house!",
+   "theme": "snow",
+   "lessons": [
+    {
+     "title": "Rooms in a House",
+     "goals": [
+      "Describing houses/apartments",
+      "Rooms",
+      "How many...? questions"
+     ]
+    },
+    {
+     "title": "Furniture & Items",
+     "goals": [
+      "Household furnishings and prepositions of location (in, on, under, next to)"
+     ]
+    },
+    {
+     "title": "DEAR Story",
+     "goals": [
+      "Pleasure reading and using visual/context clues"
+     ]
+    },
+    {
+     "title": "Household Habits",
+     "goals": [
+      "Home activities and adverbs of frequency (always, usually, sometimes, never)"
+     ]
+    },
+    {
+     "title": "Culture: Eco-Friendly Homes",
+     "goals": [
+      "Sustainable housing materials (earth, wood, recycled bottles) worldwide"
+     ]
+    },
+    {
+     "title": "We're doing chores today!",
+     "goals": [
+      "Household chores and present continuous affirmative statements"
+     ]
+    },
+    {
+     "title": "What are you doing?",
+     "goals": [
+      "Present continuous questions/negatives and writing short emails"
+     ]
+    },
+    {
+     "title": "Unit Test, Task & Self-Assessment",
+     "goals": [
+      "Quiz",
+      "Progress check",
+      "Bedroom redesign or chore schedule task"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Unit 5",
+   "title": "What do you like to do in your free time?",
+   "theme": "coast",
+   "lessons": [
+    {
+     "title": "Sports & Hobbies",
+     "goals": [
+      "Naming free-time activities and expressing likes/dislikes (like, love, hate)"
+     ]
+    },
+    {
+     "title": "Do you like swimming?",
+     "goals": [
+      "Asking Yes/No and Wh- questions about hobbies and follow-up questions"
+     ]
+    },
+    {
+     "title": "DEAR Story",
+     "goals": [
+      "Pleasure reading (How the Crow Got Black Feathers)"
+     ]
+    },
+    {
+     "title": "I can play tennis!",
+     "goals": [
+      "Expressing abilities with can / can't and pronunciation contrasts"
+     ]
+    },
+    {
+     "title": "Culture & Fun Review",
+     "goals": [
+      "Popular sports and traditional games across Africa and the world"
+     ]
+    },
+    {
+     "title": "Me too! / Not me.",
+     "goals": [
+      "Expressing similarities and differences using short rejoinders"
+     ]
+    },
+    {
+     "title": "Maintaining Conversations",
+     "goals": [
+      "Showing interest in conversations and writing about free time"
+     ]
+    },
+    {
+     "title": "Unit Test, Task & Self-Assessment",
+     "goals": [
+      "Quiz",
+      "Progress check",
+      "Class survey or helper robot project"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Unit 6",
+   "title": "Yesterday was a nice day!",
+   "theme": "desert",
+   "lessons": [
+    {
+     "title": "Months & Birthdays",
+     "goals": [
+      "Months of the year",
+      "Ordinal numbers (1st–31st)",
+      "Saying dates"
+     ]
+    },
+    {
+     "title": "Seasons & Weather",
+     "goals": [
+      "Weather adjectives",
+      "Seasons",
+      "Talking about current/past weather"
+     ]
+    },
+    {
+     "title": "DEAR Story",
+     "goals": [
+      "Pleasure reading (The Wind and the Sun)"
+     ]
+    },
+    {
+     "title": "Where were you yesterday?",
+     "goals": [
+      "Simple past of to be (was / were) for past states and locations"
+     ]
+    },
+    {
+     "title": "Culture: Nomadic Cultures",
+     "goals": [
+      "Exploring nomadic lifestyles and seasonal travel around the world"
+     ]
+    },
+    {
+     "title": "Last Weekend",
+     "goals": [
+      "Regular simple past verbs (-ed) and time markers (yesterday, last summer)"
+     ]
+    },
+    {
+     "title": "Irregular Past & Memories",
+     "goals": [
+      "Common irregular simple past verbs and Wh- questions about the past"
+     ]
+    },
+    {
+     "title": "Unit Test, Task & Self-Assessment",
+     "goals": [
+      "Final unit quiz",
+      "Self-assessment",
+      "Past-memory presentation"
+     ]
+    }
+   ]
+  }
+ ]
+}

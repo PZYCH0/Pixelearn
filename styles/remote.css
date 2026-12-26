@@ -140,3 +140,13 @@ button { font: inherit; color: inherit; }
 #askBox, #todayBox { margin: 0 0 .6rem; }
 #askBox .r-chips { justify-content: flex-start; margin: .3rem 0 .6rem; }
 #today { white-space: pre-line; }
+
+/* marking the lesson's goals */
+.goal-rows { display: grid; gap: .8rem; margin-bottom: .8rem; }
+.goal-row { display: grid; gap: .35rem; font-weight: 700; }
+.r-marks { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+#sheetBody .r-go:disabled { opacity: .45; }
+
+/* the class name opens the class list */
+button.r-class { background: none; border: 0; color: inherit; font: inherit; font-weight: 800; min-height: 44px; padding: 0 .4rem; }
+.r-classes .r-btn { margin-bottom: .5rem; }

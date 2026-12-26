@@ -808,7 +808,7 @@ main.slides-mode { padding: .6rem .8rem .5rem; overflow: hidden; display: flex; 
 /* presenting: only the slide shows; the teacher's mouse brings the bars in for a moment */
 body.presenting { background: #000; }
 body.presenting #topbar { display: none; }
-body.presenting main.slides-mode { padding: 0; }
+body.presenting main.slides-mode { padding: 0; grid-row: 1 / -1; }   /* the hidden top bar leaves its row: take all three */
 body.presenting .slides-view { gap: 0; }
 body.presenting .slides-stage .pxs-holder { box-shadow: none; }
 body.presenting .slides-bar {
@@ -895,3 +895,41 @@ body.presenting.peek:has(.slides-view:not(.bar-folded)):has(.work-badge) .timer-
 .most-improved { font-weight: 700; text-align: center; }
 body.hide-scores :is(.team-xp, .team .rank-badge) { display: none; }
 body.hide-scores .team.leader { background: inherit; box-shadow: none; }
+
+/* ---- the lesson loop: goals, the lesson's own slides, "Did we get there?" ---- */
+.goal-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; font-weight: 700; text-align: left; justify-self: stretch; }
+.goal-list li::before { content: "▸ "; }
+.goal-list.marked li { display: flex; gap: .6rem; }
+.goal-list.marked li::before { content: none; }
+.goal-list.marked b { margin-left: auto; white-space: nowrap; padding: 0 .45rem; }
+.lesson-deck { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .5rem; }
+.lesson-deck-name { font-weight: 800; overflow-wrap: anywhere; }
+.node-deck { position: absolute; top: -.35rem; right: -.55rem; width: 1.3rem; height: 1.3rem; display: grid; place-items: center; font-size: .75rem; background: #fff; color: #9c2f0c; border: 2px solid #140b26; border-radius: 50%; }
+
+/* Same colours in every look: white on near-black, read from the back row. */
+.slides-stage:has(.goals-cover) { display: flex; flex-direction: column; }
+.goals-cover { flex: 1; min-height: 0; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 2.5vh; padding: 4vh 7vw; background: #101418; color: #fff; overflow: hidden; }
+.goals-cover h2 { margin: 0; font-size: 7vh; line-height: 1.15; }
+.goals-cover p { margin: 0; font-size: 6vh; color: #ffd45c; font-weight: 800; }
+.goals-cover ul { margin: 0; padding-left: 1.2em; display: grid; gap: 1.5vh; font-size: 6vh; line-height: 1.2; font-weight: 700; }
+
+.goal-check { display: grid; gap: .6rem; justify-self: stretch; }
+.goal-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .8rem; text-align: left; font-weight: 800; }
+.goal-row > span { flex: 1 1 12rem; }
+.goal-marks { display: flex; gap: .3rem; }
+.goal-marks button { font: inherit; font-weight: 800; min-height: 2.75rem; min-width: 5rem; padding: 0 .6rem; cursor: pointer; background: transparent; color: inherit; border: 3px solid currentColor; border-radius: .4rem; opacity: .75; }
+.goal-marks button.on { opacity: 1; }
+.goal-marks button.on.mark-0, .goal-list b.mark-0 { background: #ffb4a8; color: #3a0b04; border-color: #ffb4a8; }
+.goal-marks button.on.mark-1, .goal-list b.mark-1 { background: #ffd45c; color: #2a1a00; border-color: #ffd45c; }
+.goal-marks button.on.mark-2, .goal-list b.mark-2 { background: #8ee6a8; color: #06240f; border-color: #8ee6a8; }
+.modal-actions button:disabled { opacity: .45; cursor: default; }
+
+/* ---- several classes and maps ---- */
+.class-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .7rem; }
+.class-card { display: grid; gap: .25rem; font: inherit; color: inherit; text-align: left; padding: .9rem 1rem; min-height: 6rem; cursor: pointer; background: transparent; border: 3px solid currentColor; border-radius: .6rem; }
+.class-card strong { font-size: 1.6rem; }
+.class-card.on { border-width: 6px; }
+.class-next { font-weight: 800; }
+.map-row { display: grid; gap: .4rem; padding: .7rem 0; border-top: 2px solid rgba(128, 128, 128, .35); }
+.map-empty { display: grid; justify-items: center; align-content: center; gap: .8rem; min-height: 60vh; text-align: center; }
+.field[hidden] { display: none; }

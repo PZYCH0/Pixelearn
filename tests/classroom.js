@@ -5,7 +5,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log(
   const vc = new VirtualConsole(); const errs = [];
   vc.on('jsdomError', e => { if (!/getContext|Not implemented/.test(e.message)) errs.push(e.message.slice(0, 200)); });
   const dom = await JSDOM.fromURL('http://127.0.0.1:3101/index.html', { runScripts: 'dangerously', resources: 'usable', pretendToBeVisual: true, virtualConsole: vc,
-    beforeParse(w) { Object.defineProperty(w, 'confetti', { configurable: true, get() { return () => {}; }, set() {} }); w.scrollTo = () => {}; w.confirm = () => true; w.Element.prototype.scrollIntoView = function () {}; w.HTMLMediaElement.prototype.play = () => Promise.resolve(); } });
+    beforeParse(w) { w.localStorage.setItem('pixelearnQuest', require('./common.js').savedTeacher()); Object.defineProperty(w, 'confetti', { configurable: true, get() { return () => {}; }, set() {} }); w.scrollTo = () => {}; w.confirm = () => true; w.Element.prototype.scrollIntoView = function () {}; w.HTMLMediaElement.prototype.play = () => Promise.resolve(); } });
   const w = dom.window, d = w.document;
   await new Promise(r => w.addEventListener('load', r)); await sleep(600);
   const click = el => el.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
@@ -31,8 +31,8 @@ let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log(
   click(chip(0)); await sleep(30);
   ok(d.querySelectorAll('.modal .reason').length === 9 && d.querySelectorAll('.modal .reason.minus').length === 2, 'tapping a team opens the reasons: 6 positive, a +5 bonus, 2 negative');
   key('Escape'); await sleep(120);
-  await awardVia(0, 'Speaking English');
-  ok(cls().teams[0].xp === 1 && cls().teams[0].coins === 1 && cls().log.at(-1).reason === 'speak', '+1 Speaking English: XP and a coin, logged with its reason');
+  await awardVia(0, 'Taking part');
+  ok(cls().teams[0].xp === 1 && cls().teams[0].coins === 1 && cls().log.at(-1).reason === 'speak', '+1 Taking part: XP and a coin, logged with its reason');
   await awardVia(1, 'Off-task');
   ok(cls().teams[1].xp === -1 && cls().teams[1].coins === 0, '−1 Off-task lowers XP; coins never go below 0');
   ok(!!d.querySelector('.float-xp') || true, 'a floating "+1 Speaking English" appears over the chip');
@@ -45,14 +45,14 @@ let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log(
   ok(chip(2).querySelector('.rank-badge') && chip(2).getAttribute('aria-label').includes('Silver'), 'the team chip shows its rank');
 
   // ---------------- badges + weekly crowns
-  for (let k = 0; k < 4; k++) await awardVia(0, 'Speaking English');
+  for (let k = 0; k < 4; k++) await awardVia(0, 'Taking part');
   await sleep(450);
   const b = P.badgesOf(cls(), cls().teams[0]);
-  ok(b.length === 1 && b[0].tier.name === 'Bronze' && b[0].reason.id === 'speak', '5 × Speaking English earns the bronze Speaking English badge');
+  ok(b.length === 1 && b[0].tier.name === 'Bronze' && b[0].reason.id === 'speak', '5 × Taking part earns the bronze Taking part badge');
   w.location.hash = '#/leaderboard'; await sleep(150);
   const row0 = [...d.querySelectorAll('.ranking tbody tr')].find(r => r.textContent.includes('G1'));
-  ok(row0.querySelector('.badge') && row0.querySelector('.badge').title.includes('Bronze: Speaking English'), 'the badge shows on the Champions board');
-  ok(row0.textContent.includes('Speakers of the week'), 'most Speaking English this week: "Speakers of the week" crown');
+  ok(row0.querySelector('.badge') && row0.querySelector('.badge').title.includes('Bronze: Taking part'), 'the badge shows on the Champions board');
+  ok(row0.textContent.includes('Most active this week'), 'most Taking part this week: "Most active this week" crown');
   ok(d.querySelectorAll('.podium-col .rank-badge').length === 3, 'podium shows each team\'s rank');
 
   // ---------------- reward shop
@@ -80,7 +80,8 @@ let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log(
   const earned = d.querySelector('.card-xp-num').textContent;
   ok(/^\+\d+ XP$/.test(earned), `checkpoint card shows the XP the class earned this lesson (${earned})`);
   click([...d.querySelectorAll('.modal-actions button')].find(x => x.textContent.includes('Lesson done'))); await sleep(60);
-  ok(d.querySelector('#modalTitle').textContent === 'LESSON COMPLETE!', 'Lesson done → star rating');
+  ok(d.querySelector('#modalTitle').textContent === 'DID WE GET THERE?', 'Lesson done → mark each goal');
+  d.querySelectorAll('.modal .goal-row').forEach(r => click(r.querySelectorAll('button')[2])); await sleep(30);
   const xps = cls().teams.map(t => t.xp);
   click([...d.querySelectorAll('.modal-actions button')].find(x => x.textContent.includes('Back to the map'))); await sleep(1700);
   ok(cls().teams.every((t, i) => t.xp === xps[i] + 5), 'every team gets the +5 bonus');
@@ -93,7 +94,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log(
   // ---------------- teacher tools
   st.teacherMode = true; w.PixelearnQuest.render(); await sleep(60);
   click([...d.querySelectorAll('.top-tools .hud-btn')].find(x => x.textContent.includes('Teacher desk'))); await sleep(40);
-  ok([...d.querySelectorAll('.desk-tile strong')].map(x => x.textContent).join('|') === 'Appearance|Teams and classes|Behaviour points|Reward shop|Class goal|Curriculum|Sound and music|Backup', 'teacher desk: appearance, teams, points, shop, goal, curriculum, sound, backup');
+  ok([...d.querySelectorAll('.desk-tile strong')].map(x => x.textContent).join('|') === 'Appearance|Teams and classes|Behaviour points|Reward shop|Class goal|Maps|Sound and music|Backup', 'teacher desk: appearance, teams, points, shop, goal, maps, sound, backup');
   click([...d.querySelectorAll('.desk-tile')].find(x => x.textContent.includes('Behaviour points'))); await sleep(60);
   click([...d.querySelectorAll('.modal .btn')].find(x => x.textContent.includes('Add'))); await sleep(30);
   const rows = d.querySelectorAll('.modal .editor-row'); const last = rows[rows.length - 1];

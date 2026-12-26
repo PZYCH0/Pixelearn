@@ -2,7 +2,9 @@
    Pixelearn — Slides screen (#/slides)
    Opens a PowerPoint deck with Pixelearn's own reader and shows it inside
    the app, with the team bar and classroom tools still around it.
-   The last deck is kept in the browser (IndexedDB) so a reload keeps it.
+   The last deck is kept in the browser (IndexedDB) so a reload keeps it, and a
+   lesson on the map can keep its own deck: Start shows the goals, then the slides,
+   and after the last one asks "Did we get there?".
    Presenting is clean: only the slide shows. Moving the mouse brings the
    controls and the team bar in for a few seconds; a random pick shows the
    team bar while it spins. Click reveals, timer bars and audio play through
@@ -42,6 +44,16 @@
         });
     }
 
+    async function dbDelete(key) {
+        const d = await db();
+        return new Promise((res, rej) => {
+            const tx = d.transaction(STORE, 'readwrite');
+            tx.objectStore(STORE).delete(key);
+            tx.oncomplete = () => res();
+            tx.onerror = () => rej(tx.error);
+        });
+    }
+
     /* ---------------- state ---------------- */
 
     let deck = null;          // parsed deck from PptxReader
@@ -51,12 +63,14 @@
     let triedStored = false;
     let view = null;          // current screen element
     let player = null;        // SlidePlayer for the slide on screen
+    let lessonId = null;      // the map lesson these slides belong to, if any
+    let cover = false;        // the lesson's goals are showing, before slide 1
 
     const fileInput = h('input', { type: 'file', accept: '.pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation', hidden: true });
     fileInput.addEventListener('change', () => { if (fileInput.files[0]) openFile(fileInput.files[0]); fileInput.value = ''; });
     document.body.append(fileInput);
 
-    async function openBuffer(buf, name, keep) {
+    async function openBuffer(buf, name, keep, from) {
         const prev = deck;
         loading = window.PptxReader.open(buf);
         rerender();
@@ -66,10 +80,12 @@
             deck = d;
             deckName = name;
             index = 0;
+            lessonId = (from && from.lessonId) || null;
+            cover = !!(from && from.cover);
             if (window.QuestRemote) window.QuestRemote.shareDeck(buf, name);
             if (prev && prev !== d) prev.close();
             if (keep) {
-                try { await dbPut('current', { name, buf, opened: Date.now() }); }
+                try { await dbPut('current', { name, buf, opened: Date.now(), lessonId }); }
                 catch (e) { toast('Opened, but the browser could not keep a copy for next time.'); }
             }
         } catch (e) {
@@ -81,20 +97,61 @@
         }
     }
 
+    function isPptx(file) {
+        if (/\.pptx$/i.test(file.name)) return true;
+        toast(/\.ppt$/i.test(file.name) ? 'Old .ppt files: save as .pptx in PowerPoint first.' : 'Choose a PowerPoint file (.pptx).');
+        return false;
+    }
+
     async function openFile(file) {
-        if (!/\.pptx$/i.test(file.name)) {
-            toast(/\.ppt$/i.test(file.name) ? 'Old .ppt files: save as .pptx in PowerPoint first.' : 'Choose a PowerPoint file (.pptx).');
-            return;
-        }
+        if (!isPptx(file)) return;
         const buf = await file.arrayBuffer();
         openBuffer(buf, file.name.replace(/\.pptx$/i, ''), true);
     }
+
+    /* ---------------- a lesson's own deck ---------------- */
+
+    /** Keep a copy of this PowerPoint with a lesson. Returns its name, or null if it could not. */
+    async function attach(id, file) {
+        if (!isPptx(file)) return null;
+        const name = file.name.replace(/\.pptx$/i, '');
+        try {
+            const buf = await file.arrayBuffer();
+            const check = await window.PptxReader.open(buf);
+            const empty = !check.slides.length;
+            check.close();
+            if (empty) throw new Error('This deck has no slides.');
+            await dbPut('lesson:' + id, { name, buf });
+            return name;
+        } catch (e) {
+            console.warn(e);
+            toast('Could not keep this PowerPoint: ' + (e && e.message ? e.message : 'try again.'));
+            return null;
+        }
+    }
+
+    function forget(id) {
+        if (lessonId === id) { lessonId = null; cover = false; }
+        dbDelete('lesson:' + id).catch(() => {});
+    }
+
+    /** Open a lesson's deck on its first slide. False when the browser no longer has the file. */
+    async function openLesson(id, withGoals) {
+        let saved = null;
+        try { saved = await dbGet('lesson:' + id); } catch (e) { /* handled below */ }
+        if (!saved || !saved.buf) return false;
+        triedStored = true;   // the kept deck must not replace this one
+        await openBuffer(saved.buf, saved.name, true, { lessonId: id, cover: withGoals });
+        return lessonId === id;
+    }
+
+    const lessonInfo = () => (lessonId && window.Quest ? window.Quest.lessonInfo(lessonId) : null);
 
     async function restore() {
         triedStored = true;
         try {
             const saved = await dbGet('current');
-            if (saved && saved.buf) await openBuffer(saved.buf, saved.name, false);
+            if (saved && saved.buf) await openBuffer(saved.buf, saved.name, false, { lessonId: saved.lessonId });
             else rerender();
         } catch (e) { rerender(); }
     }
@@ -125,11 +182,19 @@
     function go(i, revealed) {
         if (!deck) return;
         const n = Math.max(0, Math.min(deck.slides.length - 1, i));
-        if (n === index) return;
+        if (n === index && !cover) return;
+        cover = false;
         index = n;
         drawSlide(revealed);
     }
-    const next = () => { if (player && player.next()) { updateBar(); return; } go(index + 1); };
+    const atEnd = () => index === deck.slides.length - 1 && !(player && player.clicksLeft);
+    function next() {
+        if (cover) { cover = false; drawSlide(); return; }
+        if (player && player.next()) { updateBar(); return; }
+        const info = lessonInfo();
+        if (info && !info.done && atEnd()) { window.Quest.checkLesson(lessonId); return; }
+        go(index + 1);
+    }
     const prev = () => go(index - 1, true);
 
     function stopPlayer() { if (player) { player.stop(); player = null; } }
@@ -138,6 +203,16 @@
         if (!view || !deck) return;
         stopPlayer();
         const stage = view.querySelector('.slides-stage');
+        const info = cover ? lessonInfo() : null;
+        if (info) {
+            stage.replaceChildren(h('div', { class: 'goals-cover' },
+                h('h2', { text: info.lesson.title }),
+                h('p', { text: 'Today' }),
+                h('ul', {}, info.lesson.goals.map((g) => h('li', { text: g })))));
+            updateBar();
+            return;
+        }
+        cover = false;
         const el = window.SlideRender.mount(stage, deck, index);
         const slide = Object.assign({ deckHeight: deck.height }, deck.slides[index]);
         player = window.SlidePlayer.attach(el, slide, {
@@ -150,14 +225,17 @@
     function updateBar() {
         if (!view || !deck) return;
         const count = view.querySelector('.slides-count');
-        if (count) count.textContent = `${index + 1} / ${deck.slides.length}`;
+        if (count) count.textContent = cover ? 'Goals' : `${index + 1} / ${deck.slides.length}`;
         view.querySelector('.slides-prev').disabled = index === 0;
-        view.querySelector('.slides-next').disabled = index === deck.slides.length - 1 && !(player && player.clicksLeft);
+        const info = lessonInfo();
+        const open = !!(info && !info.done);
+        view.querySelector('.slides-next').disabled = !cover && !open && atEnd();
         const s = deck.slides[index];
         const extras = view.querySelector('.slides-extras');
         extras.replaceChildren(...[
             s.media.length ? h('button', { class: 'btn small ghost', type: 'button', title: 'Play or pause (A)', onclick: () => player && player.toggleAudio() },
                 icon(s.media[0].kind === 'audio' ? 'fa-volume-high' : 'fa-film'), s.media[0].kind === 'audio' ? ' Audio' : ' Video') : null,
+            open ? h('button', { class: 'btn small ghost slides-finish', type: 'button', title: 'Finish the lesson', onclick: () => window.Quest.checkLesson(lessonId) }, icon('fa-flag-checkered'), ' Finish lesson') : null,
             player && player.clicksLeft ? h('span', { class: 'slides-chip', title: 'Click, → or the clicker shows the next one' }, icon('fa-hand-pointer'), ` ${player.clicksLeft} to reveal`) : null].filter(Boolean));
     }
 
@@ -256,7 +334,10 @@
     }
 
     window.QuestSlides = {
-        render, key, openFile, leave, next, prev,
+        render, key, openFile, leave, next, prev, attach, forget, openLesson,
+        refresh: updateBar,
+        get lessonId() { return lessonId; },
+        get cover() { return cover; },
         get player() { return player; },
         get name() { return deckName; },
         get deck() { return deck; },

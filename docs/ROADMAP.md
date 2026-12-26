@@ -30,7 +30,7 @@ In this order, because each one makes the next worth doing:
 3. **Ready in 60 seconds.** Reopens the last deck, reconnects the phone, sample deck for a first try.
    A calm default look, and an automatic check of every look.
 4. **Ask.** Thinking ring, then a fair draw of team and number. Quiet minus points.
-5. **My map.** Start from a book or empty, add objectives, share a map as a file.
+5. **My map.** Start empty, add goals, share a map as a file. (Done early, 2026-12-26.)
 
 **Gate 1:** 20 teachers tried it, and **at least 10 still teach with it every week after four weeks**.
 Usability score (SUS) 75 or more. At least 8 say they would pay, and what.

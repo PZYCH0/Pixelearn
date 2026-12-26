@@ -10,7 +10,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const REMOTE_PORT = 3100, STATIC_PORT = 3101;
-const ALL = ['slides', 'ask', 'contrast', 'remote', 'classroom', 'motion', 'appfeel', 'dropdown', 'audio', 'spotlight', 'looks'];
+const ALL = ['slides', 'ask', 'contrast', 'remote', 'classroom', 'lesson', 'maps', 'motion', 'appfeel', 'dropdown', 'audio', 'spotlight', 'looks'];
 const NEEDS_LESSON = ['slides', 'remote'];
 const TIMEOUT = 120000;
 

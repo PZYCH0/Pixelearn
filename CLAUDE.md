@@ -2,7 +2,7 @@
 
 Pixelearn is a presentation app for teachers. It opens their own PowerPoint natively and
 adds team games, classroom tools and a phone remote. One laptop, one projector, one phone.
-For now it is free, to share with fellow teachers in Morocco. Selling is on hold.
+For now it is free, for teachers of any subject, in Morocco or anywhere. Selling is on hold.
 
 Read before working: `docs/FRAME.md` (standards), `docs/ROADMAP.md` (what is next, and its
 gate), `docs/DECISIONS.md` (settled and open questions). Market and pricing background:

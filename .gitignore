@@ -35,3 +35,6 @@ Thumbs.db
 # Tests: real lesson decks stay on this laptop
 tests/fixtures/private/
 __pycache__/
+
+# Maps the owner builds for others stay on this laptop
+maps/

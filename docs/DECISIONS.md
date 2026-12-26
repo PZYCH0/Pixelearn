@@ -20,6 +20,9 @@ Newest first. To change one, add a new line; do not edit the old one.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-26 | For teachers of any subject, in any country. No book, level or map is preloaded or built in; a teacher names their own maps and each class picks one | Owner: "all subjects", "I don't want spotlight to be loaded" |
+| 2026-12-26 | Book loading removed. A teacher adds a book by hand, or the owner builds the map and sends a map file. No payment in the app. Being paid for that work depends on open question 1 | Owner |
+| 2026-12-24 | A lesson starts and ends on the map: goals, the teacher's PowerPoint, "Did we get there?", stars from the marks. Goals (topics from the book, editable) are back on the checkpoints | Owner: "Apply" |
 | 2026-12-23 | Built early at the owner's request: Ask, quiet minus points, calm default look, Okabe–Ito teams, most improved, hide scores, private summary, look check | Owner: "update the app" |
 | 2026-12-23 | Share Pixelearn as a web version (a link), not a download | Owner |
 | 2026-12-23 | Selling is on hold. The goal now: a free app that fellow teachers can use. No payments, accounts or paid server. Open questions 1 and 3 wait until selling returns | Owner |

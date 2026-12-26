@@ -124,6 +124,9 @@ const before = (w) => {
   ok(d.querySelector('#teams .team'), 'team bar stays visible on the Slides screen');
   /* ---------- present mode: reveals, audio, clean screen ---------- */
   ok(d.body.classList.contains('presenting'), 'presenting: the screen shows only the slide');
+  // jsdom cannot measure layout: this only guards the rule that gives the slide the whole screen
+  const css = fs.readFileSync(S + '/../styles/quest-map.css', 'utf8');
+  ok(/body\.presenting main\.slides-mode\s*\{[^}]*grid-row:\s*1\s*\/\s*-1/.test(css), 'presenting: the slide area takes the full height of the screen');
   let plays = 0;
   w.HTMLMediaElement.prototype.play = function () { plays++; this._on = true; return Promise.resolve(); };
   w.HTMLMediaElement.prototype.pause = function () { this._on = false; };

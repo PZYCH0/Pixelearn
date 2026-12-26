@@ -51,10 +51,13 @@
                 name: S().name || '', index: slideIndex, total: deck.slides.length, deckId: sharedId,
                 notes: slide ? slide.notes || '' : '',
                 clicksLeft: player ? player.clicksLeft : 0,
+                cover: !!S().cover,
                 media: slide && slide.media.length ? slide.media[0].kind : null,
                 playing: !!document.querySelector('.slides-stage .pxs-media.playing'),
             } : null,
             className: cls.name,
+            classId: cls.id,
+            classes: Q().classList(),
             teams: cls.teams.map((t, i) => ({ i, name: t.name, emoji: t.emoji, xp: t.xp, coins: t.coins || 0, rank: window.QuestPoints.rankOf(t.xp).name })),
             reasons: (st.reasons || []).map((r) => ({ id: r.id, label: r.label, pts: r.pts })),
             timer: TB().timerState(),
@@ -65,7 +68,14 @@
             attention: attention,
             workMode: window.WorkMode ? window.WorkMode.state() : null,
             message: !!document.querySelector('.board-overlay'),
-            lesson: (() => { const c = Q().currentLesson && Q().currentLesson(); return c ? { number: c.number, title: c.lesson.title } : null; })(),
+            lesson: (() => {
+                const c = Q().currentLesson && Q().currentLesson();
+                if (!c) return null;
+                return {
+                    id: c.lesson.id, number: c.number, title: c.lesson.title, goals: c.lesson.goals || [],
+                    hasSlides: !!c.lesson.deck, onSlides: S().lessonId === c.lesson.id && document.body.classList.contains('presenting'),
+                };
+            })(),
             groups: TB().groupsState ? TB().groupsState() : [],
             undo: lastUndo,
             ask: window.ClassAsk.state(),
@@ -159,7 +169,19 @@
                 Q().activeClass().teams.forEach((t, i) => window.QuestPoints.award(i, pts, null, document.querySelectorAll('#teams button.team')[i], i > 0, batch));
                 break;
             }
-            case 'lesson': Q().finishCurrentLesson(Number(m.stars) || 3, !!m.bonus); break;
+            case 'lesson': {
+                const cur = Q().currentLesson();
+                if (cur && (!m.id || m.id === cur.lesson.id)) Q().finishCurrentLesson(Number(m.stars) || 3, !!m.bonus, m.marks);
+                break;
+            }
+            case 'class': closeModal(); if (TB().isOpen()) TB().close(); window.ClassAsk.close(); Q().switchClass(m.id); break;
+            case 'startLesson': {
+                const cur = Q().currentLesson();
+                if (!cur || m.id !== cur.lesson.id || !cur.lesson.deck) break;
+                closeModal(); if (TB().isOpen()) TB().close();
+                Q().startLesson(m.id);
+                break;
+            }
             case 'minute': TB().addMinute(); break;
             case 'groups':
                 if (Array.isArray(m.names) && m.names.length <= 60) TB().makeGroupsFor(m.names, Number(m.size));
