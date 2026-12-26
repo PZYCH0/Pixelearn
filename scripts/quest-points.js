@@ -403,6 +403,17 @@
             'Privileges your school allows. Teams pay with coins; their XP and rank never drop.');
     }
 
+    // From the laptop's window or the phone.
+    function setGoal({ label, target, restart }) {
+        const c = cls();
+        c.goal.label = String(label || '').trim().slice(0, 80) || c.goal.label;
+        c.goal.target = Math.min(100000, Math.max(10, Math.round(Number(target)) || c.goal.target));
+        if (restart) { c.goal.base = c.teams.reduce((n, t) => n + t.xp, 0); c.goal.reached = false; }
+        Q().save();
+        renderGoalBar();
+        window.QuestHome.refresh();
+    }
+
     function openGoalEditor() {
         const c = cls();
         const label = h('input', { type: 'text', value: c.goal.label });
@@ -415,10 +426,8 @@
             h('label', { class: 'check' }, restart, ' Start a new goal from zero now')),
         [{
             label: 'Save', primary: true, action: () => {
-                c.goal.label = label.value.trim() || c.goal.label;
-                c.goal.target = Math.max(10, Number(target.value) || c.goal.target);
-                if (restart.checked) { c.goal.base = c.teams.reduce((n, t) => n + t.xp, 0); c.goal.reached = false; }
-                Q().save(); closeModal(); renderGoalBar(); toast('Class goal saved.');
+                setGoal({ label: label.value, target: target.value, restart: restart.checked });
+                closeModal(); toast('Class goal saved.');
             }
         }]);
     }
@@ -450,7 +459,7 @@
 
     global.QuestPoints = Object.freeze({
         ensure, award, undoLast, setHideScores, todaySummary, openAward, rankOf, nextRank, rankBadge, badgesOf, crownsOf, goalProgress,
-        renderGoalBar, leaderboardView, shopView, openReasonsEditor, openRewardsEditor, openGoalEditor,
+        renderGoalBar, leaderboardView, shopView, openReasonsEditor, openRewardsEditor, setGoal, openGoalEditor,
         RANKS, TIERS
     });
 })(window);

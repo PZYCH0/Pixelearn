@@ -96,6 +96,9 @@
             today: window.QuestPoints.todaySummary(),
             hideScores: !!st.hideScores,
             colours: lookColours(),
+            look: window.Looks.settings,
+            audio: Q().audioSettings(),
+            goal: { label: cls.goal.label, target: cls.goal.target, got: window.QuestPoints.goalProgress(cls) },
         };
     }
 
@@ -110,6 +113,44 @@
         send(snap);
     }
     setInterval(() => pushState(false), 500);
+
+    // What the phone's More tab needs once, when it is opened (too long for every state message).
+    function sendMore() {
+        const { LOOKS, ACCENTS, TEXT_SIZES, EFFECTS } = window.Looks;
+        const progress = Q().activeClass().progress;
+        send({
+            type: 'more', classId: Q().activeClass().id,
+            units: Q().state.units.map((u) => ({
+                title: `${Q().unitLabel(u)}: ${u.title}`,
+                lessons: u.lessons.map((l) => ({ id: l.id, title: l.title, slides: !!l.deck, done: !!(progress[l.id] && progress[l.id].complete) })),
+            })),
+            looks: LOOKS.map((l) => [l.id, l.name]), accents: ACCENTS,
+            sizes: TEXT_SIZES, effects: EFFECTS.map(([id, name]) => [id, name]),
+        });
+    }
+
+    // Only values the app itself offers are accepted.
+    function setLook(m) {
+        const { LOOKS, ACCENTS, TEXT_SIZES, EFFECTS } = window.Looks;
+        const next = { ...window.Looks.settings };
+        if (LOOKS.some((l) => l.id === m.id)) { next.id = m.id; next.accent = null; }
+        if (m.accent === null || ACCENTS.includes(m.accent)) next.accent = m.accent;
+        if (TEXT_SIZES.some(([v]) => v === m.text)) next.text = m.text;
+        if (EFFECTS.some(([v]) => v === m.effects)) next.effects = m.effects;
+        closeModal();   // an open Appearance window would still show the old choice
+        window.Looks.apply(next);
+        Q().state.look = next;
+        Q().save();
+        Q().render();
+    }
+
+    function setAudio(m) {
+        const next = {}, vol = (v) => typeof v === 'number' && v >= 0 && v <= 1;
+        ['music', 'sfx'].forEach((k) => { if (typeof m[k] === 'boolean') next[k] = m[k]; });
+        ['musicVol', 'sfxVol'].forEach((k) => { if (vol(m[k])) next[k] = m[k]; });
+        window.QuestAudio.configure(next);
+        window.QuestShell.render();
+    }
 
     /* ---------------- commands from the phone ---------------- */
 
@@ -191,12 +232,16 @@
             }
             case 'class': closeModal(); if (TB().isOpen()) TB().close(); window.ClassAsk.close(); Q().switchClass(m.id); break;
             case 'startLesson': {
-                const cur = Q().currentLesson();
-                if (!cur || m.id !== cur.lesson.id || !cur.lesson.deck) break;
+                const wanted = Q().lessonInfo(m.id);   // any lesson on this class's map
+                if (!wanted || !wanted.lesson.deck) break;
                 closeModal(); if (TB().isOpen()) TB().close();
                 Q().startLesson(m.id);
                 break;
             }
+            case 'more': sendMore(); return;
+            case 'look': setLook(m); break;
+            case 'sound': setAudio(m); break;
+            case 'goal': if (m.classId === Q().activeClass().id) window.QuestPoints.setGoal(m); break;
             case 'minute': TB().addMinute(); break;
             case 'groups':
                 if (Array.isArray(m.names) && m.names.length <= 60) TB().makeGroupsFor(m.names, Number(m.size));

@@ -434,7 +434,7 @@
     }
 
     window.Looks = {
-        LOOKS, ACCENTS, apply, current, isPixel, img, paintMap, paintStrip, openPanel, mix, onColor,
+        LOOKS, ACCENTS, TEXT_SIZES, EFFECTS, apply, current, isPixel, img, paintMap, paintStrip, openPanel, mix, onColor,
         get settings() { return { ...settings }; },
         effects: () => settings.effects,
         calm: () => settings.effects === 'off',

@@ -211,6 +211,40 @@ const until = async (fn, ms = 4000) => { const t = Date.now(); while (Date.now()
   ok(await until(() => fd.documentElement.style.getPropertyValue('--accent') === '#8b5cf6'), 'a new colour on the laptop reaches the phone');
   pw.Quest.state.look = lookWas; pw.Looks.apply(lookWas);
 
+  /* More: settings changed on the phone, no window on the projector */
+  const inSheet = (re) => [...fd.querySelectorAll('#sheetBody button')].find((b) => re.test(b.textContent));
+  F.click(fd.querySelector('[data-tab="more"]'));
+  ok(!$('tab-more').hidden && $('tab-class').hidden, 'phone: the More tab');
+  F.click(fd.querySelector('[data-route="home"]'));
+  ok(await until(() => pd.querySelector('.home')), 'Home opens on the projector');
+  F.click($('openLessons'));
+  ok(await until(() => fd.querySelectorAll('#sheetBody .r-row-btn').length === pw.Quest.state.units.flatMap((u) => u.lessons).length), 'the phone lists every lesson of this map');
+  ok([...fd.querySelectorAll('#sheetBody .r-row-btn')].every((b) => b.disabled === /No slides yet/.test(b.textContent)), 'only lessons with slides can be started');
+  const later = pw.Quest.state.units[1].lessons[0]; later.deck = { name: 'Later' }; let began = null;
+  const openWas = pw.QuestSlides.openLesson; pw.QuestSlides.openLesson = async (id) => { began = id; return true; };
+  F.click($('openLessons'));
+  ok(await until(() => { const b = inSheet(new RegExp(later.title.replace(/[^\w ]/g, '.'))); if (b && !b.disabled) { F.click(b); return true; } return false; }), 'a later lesson with slides can be chosen');
+  ok(await until(() => began === later.id), '…and starts on the projector');
+  pw.QuestSlides.openLesson = openWas; delete later.deck;
+  const musicWas = pw.Quest.audioSettings().music;
+  F.click($('music'));
+  ok(await until(() => pw.Quest.audioSettings().music === !musicWas && $('music').textContent === `Music: ${musicWas ? 'off' : 'on'}`), 'music on or off, and the phone shows it');
+  $('sfxVol').value = '30'; $('sfxVol').dispatchEvent(new fw.Event('change'));
+  ok(await until(() => pw.Quest.audioSettings().sfxVol === 0.3), 'volume');
+  F.click($('openGoal')); $('goalLabel').value = 'A film'; $('goalTarget').value = '500'; F.click(inSheet(/^Save$/));
+  ok(await until(() => pw.Quest.activeClass().goal.label === 'A film' && pw.Quest.activeClass().goal.target === 500), 'a new class goal');
+  const lookBefore = pw.Quest.state.look;
+  F.click($('openLook'));
+  ok(await until(() => inSheet(/Chalkboard/)), 'the looks are listed on the phone'); F.click(inSheet(/Chalkboard/));
+  ok(await until(() => pd.body.dataset.look === 'chalk' && pw.Quest.state.look.id === 'chalk'), 'a new look, at once and saved');
+  F.click(inSheet(/^Large$/));
+  ok(await until(() => pw.Quest.state.look.text === 1.15 && pw.Quest.state.look.id === 'chalk'), 'text size, keeping the look');
+  F.click($('sheetClose'));
+  ok(!pd.querySelector('.modal'), 'no settings window ever showed on the projector');
+  pw.QuestRemote._onMessage({ cmd: 'look', id: 'nonsense', text: 99, accent: 'url(x)' }); pw.QuestRemote._onMessage({ cmd: 'goal', classId: pw.Quest.activeClass().id, label: '', target: -5 }); pw.QuestRemote._onMessage({ cmd: 'sound', sfxVol: 9 });
+  ok(pw.Quest.state.look.id === 'chalk' && pw.Quest.state.look.text === 1.15 && !pw.Quest.state.look.accent && pw.Quest.activeClass().goal.label === 'A film' && pw.Quest.activeClass().goal.target >= 10 && pw.Quest.audioSettings().sfxVol === 0.3, 'nonsense values are ignored');
+  pw.Looks.apply(lookBefore); pw.Quest.state.look = lookBefore; pw.location.hash = '#/slides'; await sleep(300);
+
   /* silly input */
   const tok = fw.localStorage.getItem('pixelearnRemoteToken');
   await fetch(`http://${IP}:3100/api/send?t=${tok}`, { method: 'POST', body: JSON.stringify({ cmd: 'award', team: 0, pts: 999 }) });

@@ -91,6 +91,23 @@
             </div>
             <button class="r-btn r-wide" id="close" type="button"><i class="fa-solid fa-xmark"></i><span>Close tools on the projector</span></button>
         </section>
+
+        <!-- ============ MORE ============ -->
+        <section class="r-tab" id="tab-more" hidden>
+            <div class="r-grid2 r-first">
+                <button class="r-btn" data-route="home" type="button"><i class="fa-solid fa-house"></i><span>Home</span></button>
+                <button class="r-btn" data-route="world" type="button"><i class="fa-solid fa-map"></i><span>Map</span></button>
+            </div>
+            <button class="r-btn r-wide r-row-btn" id="openClass" type="button"><i class="fa-solid fa-users"></i><span>Change class</span><small id="classNow"></small></button>
+            <button class="r-btn r-wide r-row-btn" id="openLessons" type="button"><i class="fa-solid fa-list-check"></i><span>Lessons</span></button>
+            <button class="r-btn r-wide r-row-btn" id="openGoal" type="button"><i class="fa-solid fa-flag-checkered"></i><span>Class goal</span><small id="goalNow"></small></button>
+            <button class="r-btn r-wide r-row-btn" id="openLook" type="button"><i class="fa-solid fa-palette"></i><span>Appearance</span></button>
+            <div class="r-card">
+                <strong>Sound on the laptop</strong>
+                <div class="r-sound"><button class="r-btn" id="music" type="button" aria-pressed="false">Music</button><input type="range" id="musicVol" min="0" max="100" aria-label="Music volume"></div>
+                <div class="r-sound"><button class="r-btn" id="sfx" type="button" aria-pressed="false">Effects</button><input type="range" id="sfxVol" min="0" max="100" aria-label="Effects volume"></div>
+            </div>
+        </section>
     </main>
 
     <div class="r-result" id="result" aria-live="polite" hidden></div>
@@ -100,6 +117,7 @@
             <button type="button" role="tab" data-tab="slides" class="on"><i class="fa-solid fa-person-chalkboard"></i>Slides</button>
             <button type="button" role="tab" data-tab="class"><i class="fa-solid fa-users"></i>Class</button>
             <button type="button" role="tab" data-tab="tools"><i class="fa-solid fa-toolbox"></i>Tools</button>
+            <button type="button" role="tab" data-tab="more"><i class="fa-solid fa-sliders"></i>More</button>
         </div>
         <div class="r-nav">
             <button class="r-btn r-prev" id="prev" type="button" aria-label="Back"><i class="fa-solid fa-chevron-left"></i></button>

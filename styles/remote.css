@@ -95,7 +95,7 @@ button { font: inherit; color: inherit; }
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; padding: .5rem .75rem calc(.6rem + env(safe-area-inset-bottom));
     background: var(--panel); box-shadow: 0 -1px 0 var(--line), 0 -6px 20px rgba(0, 0, 0, .12);
 }
-.r-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem; margin-bottom: .5rem; }
+.r-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: .3rem; margin-bottom: .5rem; }
 .r-tabs button { display: flex; flex-direction: column; align-items: center; gap: .15rem; border: 0; background: none; color: var(--muted); font-size: .78rem; font-weight: 700; padding: .25rem; cursor: pointer; border-radius: 10px; }
 .r-tabs button i { font-size: 1.1rem; }
 .r-tabs button.on { color: var(--text); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
@@ -154,3 +154,19 @@ button { font: inherit; color: inherit; }
 /* the class name opens the class list */
 button.r-class { background: none; border: 0; color: inherit; font: inherit; font-weight: 800; min-height: 44px; padding: 0 .4rem; }
 .r-classes .r-btn { margin-bottom: .5rem; }
+
+/* more: lessons, class goal, appearance, sound */
+.r-first { margin-top: 0; }
+.r-row-btn { justify-content: flex-start; text-align: start; min-height: 3.2rem; }
+.r-row-btn > span { flex: 1; }
+.r-row-btn small { color: var(--muted); font-weight: 700; white-space: nowrap; }
+.r-now { box-shadow: 0 0 0 3px var(--accent); }
+.r-h3 { margin: 1rem 0 .4rem; font-size: .95rem; }
+.r-left { justify-content: flex-start; }
+.r-swatch { width: 44px; height: 44px; padding: 0; border-radius: 50%; }
+.r-swatch.on { box-shadow: 0 0 0 3px var(--panel), 0 0 0 6px var(--text); }
+.r-sound { display: grid; grid-template-columns: 9rem 1fr; align-items: center; gap: .8rem; }
+.r-sound input { width: 100%; height: 44px; accent-color: var(--accent); }
+.r-field { display: grid; gap: .3rem; font-weight: 700; }
+.r-field input { width: 100%; min-height: 44px; font: inherit; font-size: 1rem; color: var(--text); background: var(--panel-lo); border: 0; border-radius: 12px; padding: 0 .7rem; box-shadow: inset 0 0 0 1px var(--line); user-select: text; -webkit-user-select: text; }
+.r-row-btn[disabled] { opacity: .7; }

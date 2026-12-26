@@ -111,6 +111,7 @@
             let m;
             try { m = JSON.parse(e.data); } catch (err) { return; }
             if (m.type === 'state') paint(m);
+            if (m.type === 'more' && moreWaiting) { const show = moreWaiting; moreWaiting = null; show(m); }
             if (m.type === 'forgotten') forgetMe();
         };
         $('pairBox').hidden = true;
@@ -254,6 +255,18 @@
             + (s.ask && s.ask.notAsked.length ? `\nNot asked yet: ${s.ask.notAsked.join(', ')}` : '\nEvery team has been asked.');
         $('hideScores').classList.toggle('on', s.hideScores);
         $('hideScores').querySelector('span').textContent = s.hideScores ? 'Scores are hidden: show them' : 'Hide scores on the projector';
+
+        // more tab
+        $('classNow').textContent = s.className || '';
+        $('openClass').disabled = (s.classes || []).length < 2;
+        if (s.goal) $('goalNow').textContent = `${s.goal.got} of ${s.goal.target}`;
+        if (s.audio) ['music', 'sfx'].forEach((k) => {
+            $(k).classList.toggle('on', !!s.audio[k]);
+            $(k).setAttribute('aria-pressed', String(!!s.audio[k]));
+            $(k).textContent = `${k === 'music' ? 'Music' : 'Effects'}: ${s.audio[k] ? 'on' : 'off'}`;
+            const slider = $(k + 'Vol');
+            if (!sliding) slider.value = String(Math.round(s.audio[k + 'Vol'] * 100));
+        });
 
         // tools tab
         const t = s.timer;
@@ -478,7 +491,75 @@
             'r-wide' + (c.id === state.classId ? ' on' : ''), () => send('class', { id: c.id }))), 'r-sheet-plain r-classes');
     }
 
+    /* ---------------- more: lessons, class goal, appearance, sound ---------------- */
+
+    let moreWaiting = null, sliding = false;
+    // Ask the laptop for its lists, then open the sheet with the answer.
+    function withMore(show) { moreWaiting = show; send('more'); }
+
+    const heading = (text) => Object.assign(document.createElement('h3'), { className: 'r-h3', textContent: text });
+    const chipRow = (buttons) => { const d = document.createElement('div'); d.className = 'r-chips r-left'; d.append(...buttons); return d; };
+
+    function openLessons(m) {
+        const now = state && state.lesson && state.lesson.id;
+        const parts = m.units.filter((u) => u.lessons.length).flatMap((u) => [heading(u.title), ...u.lessons.map((l) => {
+            const b = sheetButton(`<span>${esc(l.title)}</span><small>${l.done ? '✓ Done' : ''}${l.done && !l.slides ? ' · ' : ''}${l.slides ? '' : 'No slides yet'}</small>`,
+                'r-wide r-row-btn' + (l.id === now ? ' r-now' : ''), () => send('startLesson', { id: l.id }));
+            b.disabled = !l.slides;
+            return b;
+        })]);
+        const hint = Object.assign(document.createElement('p'), { className: 'r-hint', textContent: parts.length ? 'Tap a lesson to start it on the projector. Add slides on the laptop.' : 'This map has no lessons yet. Add them on the laptop.' });
+        openSheet('Lessons', [hint, ...parts], 'r-sheet-plain');
+        const mark = $('sheetBody').querySelector('.r-now');
+        if (mark && mark.scrollIntoView) mark.scrollIntoView({ block: 'center' });
+    }
+
+    function openLook(m) {
+        const now = { ...state.look };
+        const wrap = document.createElement('div');
+        const pick = (change) => { Object.assign(now, change); if (change.id) now.accent = null; send('look', change); draw(); };
+        const chip = (label, on, change) => sheetButton(esc(label), 'r-chip' + (on ? ' on' : ''), () => pick(change), true);
+        const draw = () => wrap.replaceChildren(
+            heading('Look'), chipRow(m.looks.map(([id, name]) => chip(name, now.id === id, { id }))),
+            heading('Colour'), chipRow([chip('Auto', !now.accent, { accent: null }), ...m.accents.map((c, i) => {
+                const b = sheetButton('', 'r-swatch' + (now.accent === c ? ' on' : ''), () => pick({ accent: c }), true);
+                b.style.background = c;
+                b.setAttribute('aria-label', `Colour ${i + 1}`);
+                return b;
+            })]),
+            heading('Text size'), chipRow(m.sizes.map(([v, name]) => chip(name, now.text === v, { text: v }))),
+            heading('Effects'), chipRow(m.effects.map(([v, name]) => chip(name, now.effects === v, { effects: v }))));
+        draw();
+        openSheet('Appearance', wrap, 'r-sheet-plain');
+    }
+
+    function openGoal() {
+        if (!state || !state.goal) return;
+        const classId = state.classId;
+        const wrap = document.createElement('div');
+        wrap.className = 'r-form';
+        wrap.innerHTML = '<label class="r-field">Reward<input type="text" id="goalLabel" maxlength="80"></label><label class="r-field">Points needed<input type="number" id="goalTarget" min="10" inputmode="numeric"></label>';
+        const label = wrap.querySelector('#goalLabel'), target = wrap.querySelector('#goalTarget');
+        label.value = state.goal.label;
+        target.value = String(state.goal.target);
+        let restart = false;
+        const again = sheetButton('Start again from zero', 'r-chip', (b) => { restart = !restart; b.classList.toggle('on', restart); b.textContent = (restart ? '✓ ' : '') + 'Start again from zero'; }, true);
+        wrap.append(again, sheetButton('Save', 'r-go r-wide', () => send('goal', { classId, label: label.value, target: Number(target.value), restart })));
+        openSheet('Class goal', wrap, 'r-sheet-plain');
+    }
+
     /* ---------------- buttons ---------------- */
+
+    $('openClass').onclick = openClasses;
+    $('openLessons').onclick = () => withMore(openLessons);
+    $('openLook').onclick = () => withMore(openLook);
+    $('openGoal').onclick = openGoal;
+    ['music', 'sfx'].forEach((k) => {
+        $(k).onclick = () => { if (state && state.audio) send('sound', { [k]: !state.audio[k] }); };
+        const slider = $(k + 'Vol');
+        slider.addEventListener('input', () => { sliding = true; });
+        slider.addEventListener('change', () => { sliding = false; if (state && state.audio) state.audio[k + 'Vol'] = Number(slider.value) / 100; send('sound', { [k + 'Vol']: Number(slider.value) / 100 }); });
+    });
 
     $('next').onclick = () => {
         const away = state && state.route !== 'slides' && state.slides;
@@ -549,7 +630,7 @@
     document.querySelectorAll('[data-tab]').forEach((b) => {
         b.onclick = () => {
             document.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('on', x === b));
-            ['slides', 'class', 'tools'].forEach((t) => { $('tab-' + t).hidden = t !== b.dataset.tab; });
+            ['slides', 'class', 'tools', 'more'].forEach((t) => { $('tab-' + t).hidden = t !== b.dataset.tab; });
             if (b.dataset.tab === 'slides') { shownIndex = -1; if (state) paintSlides(state); }
         };
     });

@@ -20,6 +20,7 @@ Newest first. To change one, add a new line; do not edit the old one.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-26 | Phone "More" tab: class, lessons, class goal, appearance, sound. Deleting, restoring a backup, writing lessons and team names, and adding slides stay on the laptop | Owner approved: a wrong tap in class must not lose work, and settings windows must not show on the projector |
 | 2026-12-26 | One design on every screen, in every look, and on the phone: one side menu, main button last on the right, dangerous button on the left, titles in ordinary letters, one colour for "chosen". Checked by tests/consistency.js. Replaces "other screens keep their looks until the owner approves Home" | Owner: "assure that the UI is consistent across all pages and functions" |
 | 2026-12-26 | A bright Home dashboard is the first screen (layout inspired by a picture the owner liked; our own name and art). Other screens keep their looks until the owner approves Home | Owner: "I love this design" |
 | 2026-12-26 | For teachers of any subject, in any country. No book, level or map is preloaded or built in; a teacher names their own maps and each class picks one | Owner: "all subjects", "I don't want spotlight to be loaded" |

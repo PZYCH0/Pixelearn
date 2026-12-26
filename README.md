@@ -20,7 +20,7 @@ account, no CDN.
 - **Phone remote**: phone and laptop on the same Wi-Fi or the phone's hotspot (no mobile data
   is used). Press **R** (or **Phone** in the slide controls) and scan the QR code. The QR code
   works once, so a student who photographs it can't connect. Other devices on the network can
-  open only the phone page, never your files. Use your own phone's hotspot: the link is not encrypted. Three tabs, with Back / Next
+  open only the phone page, never your files. Use your own phone's hotspot: the link is not encrypted. Four tabs, with Back / Next
   always at the bottom:
   - **Slides**: preview of the slide with the answers shown (your view only), the next slide,
     all slides to jump to, speaker notes, a **laser pointer** (drag on the preview), **black
@@ -31,6 +31,8 @@ account, no CDN.
     (mark the goals); open Champions or the shop on the projector.
   - **Tools**: timer (presets, +1 minute, the phone vibrates when time is up), random team,
     dice, group maker (names typed on the phone, never saved), noise meter.
+  - **More**: open Home or the map, change class, start any lesson that has slides, class goal,
+    appearance, sound and volume. Changed on the phone: no settings window opens on the projector.
 - **Ask the class** (phone Class tab, or **Q**): a few seconds to think, then a team and a
   number. Give each student a number inside their team at the start of the lesson. Teams and
   numbers take turns, and nothing drawn is saved.
