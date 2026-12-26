@@ -20,6 +20,8 @@ Newest first. To change one, add a new line; do not edit the old one.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-26 | One design on every screen, in every look, and on the phone: one side menu, main button last on the right, dangerous button on the left, titles in ordinary letters, one colour for "chosen". Checked by tests/consistency.js. Replaces "other screens keep their looks until the owner approves Home" | Owner: "assure that the UI is consistent across all pages and functions" |
+| 2026-12-26 | A bright Home dashboard is the first screen (layout inspired by a picture the owner liked; our own name and art). Other screens keep their looks until the owner approves Home | Owner: "I love this design" |
 | 2026-12-26 | For teachers of any subject, in any country. No book, level or map is preloaded or built in; a teacher names their own maps and each class picks one | Owner: "all subjects", "I don't want spotlight to be loaded" |
 | 2026-12-26 | Book loading removed. A teacher adds a book by hand, or the owner builds the map and sends a map file. No payment in the app. Being paid for that work depends on open question 1 | Owner |
 | 2026-12-24 | A lesson starts and ends on the map: goals, the teacher's PowerPoint, "Did we get there?", stars from the marks. Goals (topics from the book, editable) are back on the checkpoints | Owner: "Apply" |

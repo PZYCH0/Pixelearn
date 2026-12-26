@@ -36,6 +36,20 @@
         fetch('/api/send?from=display', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(msg) }).catch(() => {});
     }
 
+    // The colours of the chosen look, so the phone always matches the laptop.
+    const COLOURS = ['--night-1', '--panel', '--panel-hi', '--panel-lo', '--line', '--text', '--muted', '--accent', '--on-accent', '--gold', '--mint', '--red'];
+    let coloursFor = null, colours = {};   // read again only when the look changes
+    function lookColours() {
+        const key = JSON.stringify(Q().state.look || {});
+        if (key === coloursFor) return colours;
+        coloursFor = key;
+        // the accent is set on the page itself, the rest by the look
+        const page = document.documentElement.style, css = getComputedStyle(document.body), out = {};
+        COLOURS.forEach((k) => { const v = (page.getPropertyValue(k) || css.getPropertyValue(k)).trim(); if (/^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%/]+\))$/i.test(v)) out[k] = v; });
+        colours = out;
+        return colours;
+    }
+
     function snapshot() {
         const st = Q().state;
         const cls = Q().activeClass();
@@ -64,7 +78,7 @@
             dice: TB().diceState(),
             pick: last ? { index: last.index, at: last.at } : null,
             toolbox: TB().isOpen(),
-            route: (location.hash.replace(/^#\/?/, '').split('/')[0]) || 'world',
+            route: (location.hash.replace(/^#\/?/, '').split('/')[0]) || 'home',
             attention: attention,
             workMode: window.WorkMode ? window.WorkMode.state() : null,
             message: !!document.querySelector('.board-overlay'),
@@ -81,6 +95,7 @@
             ask: window.ClassAsk.state(),
             today: window.QuestPoints.todaySummary(),
             hideScores: !!st.hideScores,
+            colours: lookColours(),
         };
     }
 
@@ -188,7 +203,7 @@
                 break;
             case 'noise': closeModal(); TB().openNoise(); break;
             case 'go':
-                if (['leaderboard', 'shop', 'slides', 'world'].includes(m.route)) { closeModal(); if (TB().isOpen()) TB().close(); location.hash = '#/' + m.route; }
+                if (['leaderboard', 'shop', 'slides', 'world', 'home'].includes(m.route)) { closeModal(); if (TB().isOpen()) TB().close(); location.hash = '#/' + m.route; }
                 break;
         }
         setTimeout(() => pushState(true), 60);
@@ -281,7 +296,7 @@
     function overlay(...content) {
         const box = h('div', { class: 'pair-overlay', role: 'dialog', 'aria-label': 'Connect your phone' },
             h('div', { class: 'pair-card' },
-                h('h2', {}, icon('fa-mobile-screen-button'), ' CONNECT YOUR PHONE'),
+                h('h2', {}, icon('fa-mobile-screen-button'), ' Connect your phone'),
                 ...content,
                 h('button', { class: 'btn ghost', type: 'button', onclick: closePair }, 'Close')));
         box.addEventListener('click', (e) => { if (e.target === box) closePair(); });

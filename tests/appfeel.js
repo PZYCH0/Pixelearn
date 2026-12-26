@@ -18,7 +18,7 @@ const { ok, done } = suite();
   ok(!d.querySelector('.modal'), 'Back closes the points picker');
   key('t'); await sleep(40); ok(!!d.querySelector('.toolbox'), 'T opens the toolbox');
   w.history.back(); await sleep(150); ok(!d.querySelector('.toolbox'), 'Back closes the toolbox');
-  key('?'); await sleep(40); ok(d.querySelector('#modalTitle').textContent === 'SHORTCUTS', '? lists the shortcuts');
+  key('?'); await sleep(40); ok(d.querySelector('#modalTitle').textContent === 'Shortcuts', '? lists the shortcuts');
   key('Escape'); await sleep(150); ok(!d.querySelector('.modal'), 'Escape closes it');
   w.QuestToolbox.open('board'); await sleep(30);
   const ta = d.querySelector('.tb-body textarea');

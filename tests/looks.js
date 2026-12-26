@@ -35,7 +35,7 @@ const { ok, done } = suite();
   ok(d.documentElement.style.getPropertyValue('--accent') === '#13a89e' && d.documentElement.style.getPropertyValue('--pink') === '#13a89e', 'accent colour applies everywhere');
   ok(w.Quest.state.look.accent === '#13a89e', 'accent saved');
   click(d.querySelector('.accent-swatch.auto')); await sleep(50);
-  ok(d.documentElement.style.getPropertyValue('--accent') === '#4f6bed' && w.Quest.state.look.accent === null, 'Auto goes back to the look\'s own colour');
+  ok(d.documentElement.style.getPropertyValue('--accent') === '#1667e0' && w.Quest.state.look.accent === null, 'Auto goes back to the look\'s own colour');
   click([...d.querySelector('[data-look-card="pixel"]').parentElement.children].find((c) => c.dataset.lookCard === 'neon')); await sleep(50);
   const ink = w.Looks.onColor('#ffe66d');
   ok(ink === '#141414' && w.Looks.onColor('#1e1e5a') === '#ffffff', 'text on accent colours stays readable (dark on light, white on dark)');

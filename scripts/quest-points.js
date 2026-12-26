@@ -175,7 +175,7 @@
             Q().save();
             setTimeout(() => {
                 Q().play('win');
-                banner('CLASS GOAL REACHED!', c.goal.label, '#3ee07a');
+                banner('Class goal reached!', c.goal.label, '#3ee07a');
                 burst(['#3ee07a', '#ffd23f', '#ff4fa3', '#3ba7ff'], 0.6);
             }, 500);
         }
@@ -193,7 +193,7 @@
             onclick: () => { closeModal(); award(teamIndex, r.pts, r.id, anchorEl); }
         }, icon(r.icon), h('span', { class: 'reason-label', text: r.label }), h('span', { class: 'reason-pts', text: `${r.pts > 0 ? '+' : ''}${r.pts}` }));
         const rank = rankOf(team.xp), next = nextRank(team.xp);
-        openModal(`${team.emoji} ${team.name.toUpperCase()}`, h('div', { class: 'award' },
+        openModal(`${team.emoji} ${team.name}`, h('div', { class: 'award' },
             h('div', { class: 'award-head' },
                 rankBadge(team.xp),
                 h('span', { class: 'award-xp', text: `${team.xp} XP` }),
@@ -237,6 +237,7 @@
         document.body.classList.toggle('hide-scores', !!on);
         Q().save();
         if (location.hash === '#/leaderboard') Q().render();
+        else window.QuestHome.refresh();
     }
 
     // The team that earned most more this week than the week before.
@@ -302,7 +303,7 @@
             podium,
             rising ? h('p', { class: 'most-improved' }, icon('fa-arrow-trend-up'), ` Most improved this week: ${rising.team.emoji} ${rising.team.name} (+${rising.gain})`) : null,
             h('div', { class: 'board-actions' },
-                h('a', { class: 'btn gold', href: '#/shop' }, icon('fa-store'), ' Reward shop'),
+                h('a', { class: 'btn', href: '#/shop' }, icon('fa-store'), ' Reward shop'),
                 h('button', { class: 'btn', type: 'button', onclick: () => global.QuestToolbox.open('groups') }, icon('fa-people-arrows'), ' Make groups'),
                 hideBtn),
             table,
@@ -327,10 +328,11 @@
                 class: 'shop-card' + (can ? '' : ' locked'), type: 'button', 'aria-disabled': String(!can),
                 onclick: () => buy(rw)
             }, h('span', { class: 'shop-icon' }, icon(rw.icon)), h('strong', { text: rw.label }),
-            h('span', { class: 'shop-cost' }, icon('fa-coins'), ` ${rw.cost}`));
+            h('span', { class: 'shop-cost' }, icon('fa-coins'), ` ${rw.cost}`),
+            can ? null : h('span', { class: 'shop-need', text: `${rw.cost - (team ? team.coins : 0)} more to go` }));
         }));
         return h('section', { class: 'board-view shop' },
-            h('h1', { class: 'board-title', text: 'REWARD SHOP' }),
+            h('h1', { class: 'board-title', text: `${c.name}: Reward shop` }),
             picker, cards,
             h('p', { class: 'muted small', text: 'Teams earn a coin for every point. Spending coins never lowers XP or rank.' + (S().teacherMode ? ' Edit the rewards in Teacher desk → Reward shop.' : '') }));
     }
@@ -340,12 +342,12 @@
         const team = c.teams[shopTeam];
         if (!team) return;
         if (team.coins < rw.cost) { Q().play('wrong'); toast(`${team.name} needs ${rw.cost - team.coins} more coins.`); return; }
-        openModal('BUY?', h('div', { class: 'level-card' },
+        openModal('Buy this?', h('div', { class: 'level-card' },
             h('span', { class: 'shop-icon big' }, icon(rw.icon)),
             h('p', { class: 'big-line', text: rw.label }),
             h('p', { text: `${team.emoji} ${team.name} pays ${rw.cost} coins (has ${team.coins}).` })),
         [{
-            label: 'Buy it!', primary: true, display: true, action: () => {
+            label: 'Buy it!', primary: true, action: () => {
                 team.coins -= rw.cost;
                 c.log.push({ t: Date.now(), team: team.id, reward: rw.id, pts: 0, coins: -rw.cost });
                 Q().save();
@@ -386,7 +388,7 @@
     }
 
     function openReasonsEditor() {
-        listEditor('BEHAVIOUR POINTS', S().reasons,
+        listEditor('Behaviour points', S().reasons,
             [{ key: 'icon', label: 'Icon', type: 'icon', cls: 'col-icon' }, { key: 'label', label: 'Reason' }, { key: 'pts', label: 'Points', type: 'number', cls: 'xp-in' }],
             () => ({ id: uid(), label: '', icon: 'fa-star', pts: 1 }),
             list => { S().reasons = list; },
@@ -394,7 +396,7 @@
     }
 
     function openRewardsEditor() {
-        listEditor('REWARD SHOP', S().rewards,
+        listEditor('Reward shop', S().rewards,
             [{ key: 'icon', label: 'Icon', type: 'icon', cls: 'col-icon' }, { key: 'label', label: 'Reward' }, { key: 'cost', label: 'Coins', type: 'number', cls: 'xp-in' }],
             () => ({ id: uid(), label: '', icon: 'fa-gift', cost: 20 }),
             list => { S().rewards = list; },
@@ -406,7 +408,7 @@
         const label = h('input', { type: 'text', value: c.goal.label });
         const target = h('input', { type: 'number', min: '10', value: String(c.goal.target) });
         const restart = h('input', { type: 'checkbox', checked: c.goal.reached });
-        openModal('CLASS GOAL', h('div', { class: 'form' },
+        openModal('Class goal', h('div', { class: 'form' },
             h('p', { class: 'muted', text: 'Every point any team earns fills one shared bar. When it is full, the whole class wins the reward.' }),
             field('Reward', label),
             field('XP needed', target),

@@ -98,7 +98,7 @@ const before = (w) => {
   ok(elN.querySelectorAll('.pxs-shape[data-kind="group"] > .pxs-shape').length === 2, 'group children render inside the group');
 
   /* ---------- the Slides screen ---------- */
-  ok(d.querySelector('#topbar a[href="#/slides"]'), 'top bar has a Slides button');
+  ok(d.querySelector('#side a[href="#/slides"]'), 'the menu has a Slides button');
   w.location.hash = '#/slides';
   await sleep(500);
   ok(/Show your slides/.test(d.querySelector('#app').textContent), 'empty Slides screen invites you to open a deck');
@@ -126,7 +126,7 @@ const before = (w) => {
   ok(d.body.classList.contains('presenting'), 'presenting: the screen shows only the slide');
   // jsdom cannot measure layout: this only guards the rule that gives the slide the whole screen
   const css = fs.readFileSync(S + '/../styles/quest-map.css', 'utf8');
-  ok(/body\.presenting main\.slides-mode\s*\{[^}]*grid-row:\s*1\s*\/\s*-1/.test(css), 'presenting: the slide area takes the full height of the screen');
+  ok(/body\.presenting \.side\s*\{\s*display:\s*none/.test(fs.readFileSync(S + '/../styles/shell.css', 'utf8')) && /body\.presenting main\.slides-mode\s*\{\s*padding:\s*0/.test(css), 'presenting: the slide area takes the full height of the screen');
   let plays = 0;
   w.HTMLMediaElement.prototype.play = function () { plays++; this._on = true; return Promise.resolve(); };
   w.HTMLMediaElement.prototype.pause = function () { this._on = false; };

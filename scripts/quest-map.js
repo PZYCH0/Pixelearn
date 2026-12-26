@@ -12,7 +12,7 @@
 (function () {
     'use strict';
 
-    const { uid, readJSON, writeJSON, h, icon, toast, openModal, closeModal, field, select, navigate } = window.QuestUI;
+    const { uid, readJSON, writeJSON, h, icon, toast, openModal, askFirst, closeModal, field, select, navigate } = window.QuestUI;
     const STORE_KEY = 'pixelearnQuest';
     // Read once, to bring teams over from the old Classroom Champions leaderboard.
     const LEADERBOARD_KEY = 'leaderboardParticipants';
@@ -197,20 +197,19 @@
     function toggleMusic() {
         if (!window.QuestAudio) return;
         window.QuestAudio.configure({ music: !audioSettings().music });
-        renderTopbarOnly();
+        refreshMenu();
         toast(audioSettings().music ? 'Music on' : 'Music off');
     }
 
     function toggleSfx() {
         if (!window.QuestAudio) return;
         window.QuestAudio.configure({ sfx: !audioSettings().sfx });
-        renderTopbarOnly();
+        refreshMenu();
         play('click');
     }
 
     // Refresh just the top bar's buttons (e.g. after a sound toggle) without re-rendering the screen.
-    let lastCrumbs = [];
-    function renderTopbarOnly() { renderTopbar(lastCrumbs); }
+    function refreshMenu() { window.QuestShell.render(); }
 
     function toggleFullscreen() {
         if (document.fullscreenElement) document.exitFullscreen();
@@ -226,52 +225,7 @@
 
     function parseRoute() {
         const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
-        return { view: parts[0] || 'world', a: parts[1], b: parts[2] };
-    }
-
-    function renderTopbar(crumbs) {
-        lastCrumbs = crumbs;
-        const bar = document.getElementById('topbar');
-        bar.replaceChildren();
-        const cls = activeClass();
-
-        const trail = h('nav', { class: 'crumbs', 'aria-label': 'Where you are' },
-            h('a', { href: '#/world', class: 'brand', 'aria-label': 'Pixelearn Quest: back to the map' },
-                h('img', { class: 'brand-heart', src: Looks.img('heart', 1, '#ffffff'), alt: '' }),
-                h('span', { text: 'PIXELEARN' })),
-            crumbs.map(c => [h('span', { class: 'sep', 'aria-hidden': 'true', text: '›' }),
-                c.href ? h('a', { href: c.href, text: c.label }) : h('span', { class: 'here', text: c.label })])
-        );
-
-        const classSelect = h('select', {
-            id: 'classSelect', 'aria-label': 'Active class',
-            onchange: e => {
-                switchClass(e.target.value);
-                toast(`Now playing with ${activeClass().name}`);
-            }
-        }, state.classes.map(c => h('option', { value: c.id, selected: c.id === cls.id, text: c.name })));
-
-        const iconButton = (ic, label, onclick, extra) => h('button', {
-            class: 'hud-btn' + (extra || ''), type: 'button', title: label, 'aria-label': label, onclick
-        }, icon(ic));
-        const tools = h('div', { class: 'top-tools' },
-            h('label', { class: 'class-pick', title: 'Active class' }, icon('fa-users'), classSelect),
-            h('a', { class: 'hud-btn labelled' + (parseRoute().view === 'slides' ? ' on' : ''), href: '#/slides' }, icon('fa-person-chalkboard'), h('span', { text: 'Slides' })),
-            h('button', { class: 'hud-btn labelled', type: 'button', onclick: () => window.QuestToolbox.open() }, icon('fa-toolbox'), h('span', { text: 'Toolbox' })),
-            h('a', { class: 'hud-btn labelled gold', href: '#/leaderboard' }, icon('fa-trophy'), h('span', { text: 'Champions' })),
-            h('a', { class: 'hud-btn labelled', href: '#/shop' }, icon('fa-store'), h('span', { text: 'Shop' })),
-            state.teacherMode ? h('button', { class: 'hud-btn labelled', type: 'button', onclick: openTeacherDesk }, icon('fa-briefcase'), h('span', { text: 'Teacher desk' })) : null,
-            h('button', {
-                class: 'hud-btn labelled mode' + (state.teacherMode ? ' on' : ''), type: 'button',
-                'aria-pressed': state.teacherMode ? 'true' : 'false',
-                title: state.teacherMode ? 'Teacher mode: editing is on. Click for class mode.' : 'Class mode. Click for teacher mode (editing).',
-                onclick: () => { state.teacherMode = !state.teacherMode; save(); render(); }
-            }, icon(state.teacherMode ? 'fa-pen-ruler' : 'fa-chalkboard-user'), h('span', { text: state.teacherMode ? 'Teacher' : 'Class' })),
-            iconButton('fa-music', audioSettings().music ? 'Music on (M)' : 'Music off (M)', toggleMusic, audioSettings().music ? '' : ' off'),
-            iconButton(audioSettings().sfx ? 'fa-volume-high' : 'fa-volume-xmark', audioSettings().sfx ? 'Sound effects on' : 'Sound effects off', toggleSfx, audioSettings().sfx ? '' : ' off'),
-            iconButton('fa-expand', 'Full screen (F)', toggleFullscreen)
-        );
-        bar.append(trail, tools);
+        return { view: parts[0] || 'home', a: parts[1], b: parts[2] };
     }
 
     const shownXP = {}; // what each chip last displayed, so changes can count up
@@ -292,9 +246,9 @@
         const bar = document.getElementById('teams');
         bar.replaceChildren();
         const cls = activeClass();
+        bar.classList.toggle('many', cls.teams.length > 6);
         const top = Math.max(...cls.teams.map(t => t.xp), 0);
         bar.append(h('div', { id: 'goalbar', class: 'goalbar' }));
-        bar.append(h('a', { class: 'team team-board', href: '#/leaderboard', title: 'Champions', 'aria-label': 'Open the champions board' }, icon('fa-trophy')));
         cls.teams.forEach((team, i) => {
             const chip = h('button', {
                 class: 'team' + (i === highlightIndex ? ' picked' : '') + (team.xp === top && top > 0 ? ' leader' : ''),
@@ -320,6 +274,7 @@
         shownXP[key] = team.xp;
         });
         window.QuestPoints.renderGoalBar();
+        window.QuestHome.refresh();
     }
 
     // Okabe–Ito: chosen to stay different for colour-blind students (icon and name always show too).
@@ -544,7 +499,7 @@
 
     function renderSaga(focusUnitId) {
         const cls = activeClass();
-        renderTopbar([]);
+        window.QuestShell.render();
         const key = sagaKey();
         if (sagaCache && sagaCache.key === key) {
             if (!sagaShowing()) app().replaceChildren(...sagaCache.nodes);
@@ -571,8 +526,8 @@
             }));
         }
 
-        map.append(h('div', { class: 'saga-label start', style: place(L, L.start.x, L.start.y + 6) }, 'START'));
-        map.append(h('div', { class: 'saga-label end', style: place(L, L.end.x, L.end.y - 14) }, 'END OF YEAR'));
+        map.append(h('div', { class: 'saga-label start', style: place(L, L.start.x, L.start.y + 6) }, 'Start'));
+        map.append(h('div', { class: 'saga-label end', style: place(L, L.end.x, L.end.y - 14) }, 'End of year'));
 
         L.episodes.forEach(ep => {
             const theme = themeOf(ep.unit);
@@ -582,7 +537,7 @@
                 class: 'ep-banner' + (unlocked ? '' : ' locked'), id: `ep-${ep.unit.id}`,
                 style: { ...place(L, 160, ep.bannerY), '--edge': theme.edge, '--accent': theme.accent }
             },
-            h('span', { class: 'ep-num', text: `${unitLabel(ep.unit).toUpperCase()} · ${theme.label.toUpperCase()}` }),
+            h('span', { class: 'ep-num', text: `${unitLabel(ep.unit)} · ${theme.label}` }),
             h('span', { class: 'ep-title', text: ep.unit.title }),
             h('span', { class: 'ep-meta' },
                 unlocked ? (ep.unit.lessons.length ? `${done}/${ep.unit.lessons.length} lessons` : 'No lessons yet') : [icon('fa-lock'), ' Locked']),
@@ -621,7 +576,7 @@
             map.append(h('button', {
                 class: 'node' + (done ? ' done' : '') + (isCurrent ? ' current' : '') + (open ? '' : ' locked') + (p.lesson.deck ? ' has-slides' : ''),
                 type: 'button', id: `node-${p.lesson.id}`,
-                style: { ...place(L, p.x, p.y), '--accent': themeOf(p.unit).accent },
+                style: place(L, p.x, p.y),
                 'aria-label': `Level ${n}: ${p.lesson.title}${done ? `, complete, ${stars} stars` : open ? '' : ', locked'}`,
                 onclick: () => {
                     if (!open) { toast('Beat the level before this one first.'); return; }
@@ -760,7 +715,7 @@
         const goals = lesson.goals || [];
         const strip = h('canvas', { class: 'card-strip', width: '300', height: '44', 'aria-hidden': 'true' });
         if (Looks.isPixel()) PixelArt.paintStrip(strip, themeOf(unit), lesson.id);
-        else { strip.width = 600; strip.height = 88; Looks.paintStrip(strip, themeOf(unit)); }
+        else { strip.width = 600; strip.height = 60; Looks.paintStrip(strip, themeOf(unit)); }
         const xp = lessonXP(cls, lesson);
         const marked = prog.complete && prog.marks;
 
@@ -780,7 +735,7 @@
             strip,
             h('span', { class: 'card-unit', text: `${unitLabel(unit)}: ${unit.title}` }),
             h('p', { class: 'big-line', text: lesson.title }),
-            starRow(prog.stars || 0, 'card-stars'),
+            prog.complete ? starRow(prog.stars || 0, 'card-stars') : null,
             marked
                 ? h('ul', { class: 'goal-list marked' }, prog.marks.map(m => h('li', {}, h('span', { text: m.goal }), h('b', { class: 'mark-' + m.mark, text: MARKS[m.mark] }))))
                 : goals.length ? h('ul', { class: 'goal-list' }, goals.map(g => h('li', { text: g }))) : null,
@@ -792,17 +747,18 @@
                     h('span', { class: 'card-xp-num', text: `${xp.total > 0 ? '+' : ''}${xp.total} XP` }),
                     h('span', { text: 'earned by the class this lesson' }),
                     xp.best && xp.bestXP > 0 ? h('span', { class: 'card-best', text: `Top team: ${xp.best.emoji} ${xp.best.name} (+${xp.bestXP})` }) : null));
-        openModal(`LESSON ${n}`, body, [
-            lesson.deck ? { label: 'Start', primary: true, display: true, action: () => { closeModal(); startLesson(lesson.id); } } : null,
-            prog.complete ? null : { label: 'Lesson done', primary: !lesson.deck, display: true, action: () => { closeModal(); completeCheckpoint(unit, lesson); } }
+        openModal(`Lesson ${n}`, body, [
+            lesson.deck ? { label: 'Start', primary: true, action: () => { closeModal(); startLesson(lesson.id); } } : null,
+            prog.complete ? null : { label: 'Lesson done', primary: !lesson.deck, action: () => { closeModal(); completeCheckpoint(unit, lesson); } }
         ]);
     }
 
     // Redraw an open checkpoint card (after its slides changed), and the map behind it.
     function refreshCard(id) {
         const p = sagaLayout().points.find(x => x.lesson && x.lesson.id === id);
-        const onMap = !['slides', 'leaderboard', 'shop'].includes(parseRoute().view);
-        if (onMap) renderSaga(null);
+        const view = parseRoute().view;
+        if (view === 'home') window.QuestHome.refresh();
+        else if (!['slides', 'leaderboard', 'shop'].includes(view)) renderSaga(null);
         if (p && document.querySelector('.modal .level-card')) openLevelCard(p);
     }
 
@@ -875,7 +831,7 @@
             stars.replaceChildren(starRow(ready ? starsFor(marks) : 0, 'card-stars'));
             if (finish()) finish().disabled = !ready;
         };
-        openModal('DID WE GET THERE?', h('div', { class: 'level-complete' },
+        openModal('Did we get there?', h('div', { class: 'level-complete' },
             h('p', { class: 'big-line', text: lesson.title }),
             rows, stars,
             h('label', { class: 'check' }, bonus, ' Give every team +5 XP')),
@@ -905,7 +861,7 @@
         drawStars();
         [1, 2, 3].forEach(n => setTimeout(() => play('star', n), 900 + n * 180));
         const bonus = h('input', { type: 'checkbox', id: 'bonusXP', checked: true });
-        openModal('LESSON COMPLETE!', h('div', { class: 'level-complete' },
+        openModal('Lesson complete!', h('div', { class: 'level-complete' },
             h('p', { class: 'big-line', text: lesson.title }),
             h('p', { text: 'How did the class do?' }),
             starPick,
@@ -1034,8 +990,8 @@
                 }
             },
             {
-                label: 'Delete unit', danger: true, action: () => {
-                    if (!confirm(`Delete "${unit.title}" and all its lessons? This cannot be undone.`)) return;
+                label: 'Delete unit', danger: true, action: async () => {
+                    if (!await askFirst(`Delete "${unit.title}" and all its lessons? This cannot be undone.`, 'Delete unit')) return;
                     forgetDecks(unit.lessons);
                     state.units = state.units.filter(u => u.id !== unit.id);
                     save(); closeModal(); go('#/world');
@@ -1051,7 +1007,7 @@
         const goals = h('textarea', { rows: '4', placeholder: 'One per line, e.g. Name the parts of a plant' });
         goals.value = ((lesson && lesson.goals) || []).join('\n');
         const goalList = () => goals.value.split('\n').map(g => g.trim()).filter(Boolean).slice(0, 6);
-        openModal(isNew ? 'ADD LESSON' : 'EDIT LESSON', h('div', { class: 'form' },
+        openModal(isNew ? 'Add a lesson' : 'Edit lesson', h('div', { class: 'form' },
             field('Lesson title', title),
             field('Goals for the class (up to 6)', goals),
             h('p', { class: 'muted small', text: `In ${unitLabel(unit)}: ${unit.title}` })),
@@ -1066,8 +1022,8 @@
                 }
             },
             isNew ? null : {
-                label: 'Delete lesson', danger: true, action: () => {
-                    if (!confirm(`Delete "${lesson.title}"?`)) return;
+                label: 'Delete lesson', danger: true, action: async () => {
+                    if (!await askFirst(`Delete "${lesson.title}"? This cannot be undone.`, 'Delete lesson')) return;
                     forgetDecks([lesson]);
                     unit.lessons = unit.lessons.filter(l => l.id !== lesson.id);
                     save(); closeModal(); go(`#/unit/${unit.id}`);
@@ -1109,7 +1065,7 @@
         openModal('Teams and classes', h('div', { class: 'form' },
             field('Class name', className),
             map.nodes,
-            h('p', { class: 'muted', text: 'Teams only, no learner names: nothing personal is stored. Reset points clears XP, coins, badges and the class goal.' }),
+            h('p', { class: 'muted', text: 'Teams only, no student names: nothing personal is stored. Reset points clears XP, coins, badges and the class goal.' }),
             sets,
             list,
             h('div', { class: 'row-actions' },
@@ -1140,8 +1096,8 @@
             },
             { label: 'Add another class', action: openNewClass },
             state.classes.length > 1 ? {
-                label: 'Delete this class', danger: true, action: () => {
-                    if (!confirm(`Delete ${cls.name} and its progress?`)) return;
+                label: 'Delete this class', danger: true, action: async () => {
+                    if (!await askFirst(`Delete ${cls.name}, its points and its progress? This cannot be undone.`, 'Delete class')) return;
                     state.classes = state.classes.filter(c => c.id !== cls.id);
                     state.activeClassId = state.classes[0].id;
                     save(); closeModal(); render();
@@ -1151,15 +1107,15 @@
     }
 
     function openBackup() {
-        const fileInput = h('input', { type: 'file', accept: 'application/json,.json' });
+        const fileInput = h('input', { type: 'file', accept: 'application/json,.json', hidden: true });
         fileInput.addEventListener('change', () => {
             const file = fileInput.files[0];
             if (!file) return;
-            file.text().then(text => {
+            file.text().then(async text => {
                 let data;
-                try { data = JSON.parse(text); } catch (e) { toast('That file is not a Quest Map backup.'); return; }
-                if (!validState(data)) { toast('That file is not a Quest Map backup.'); return; }
-                if (!confirm('Replace everything here with this backup?')) return;
+                try { data = JSON.parse(text); } catch (e) { toast('That file is not a Pixelearn backup.'); return; }
+                if (!validState(data)) { toast('That file is not a Pixelearn backup.'); return; }
+                if (!await askFirst('Replace everything here with this backup? Your classes, points and maps now on this computer will be gone.', 'Replace everything')) return;
                 state = prepare(data);
                 save(); closeModal(); go('#/world');
                 toast('Backup restored.');
@@ -1167,8 +1123,8 @@
         });
         openModal('Backup', h('div', { class: 'form' },
             h('p', { text: 'Progress is saved in this browser only. Download a backup to move it to another computer or keep it safe. PowerPoints are not inside it: keep your own files.' }),
-            field('Restore from a backup file', fileInput)),
-        [{
+            fileInput),
+        [{ label: 'Open a backup file', action: () => fileInput.click() }, {
             label: 'Download backup', primary: true, action: () => {
                 const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
                 const a = h('a', { href: URL.createObjectURL(blob), download: `pixelearn-quest-${new Date().toISOString().slice(0, 10)}.json` });
@@ -1182,13 +1138,13 @@
     // ---------------------------------------------------------------- leaderboard
 
     function renderLeaderboard() {
-        renderTopbar([{ label: 'Champions' }]);
+        window.QuestShell.render();
         app().replaceChildren(window.QuestPoints.leaderboardView());
         renderTeams();
     }
 
     function renderShop() {
-        renderTopbar([{ label: 'Reward shop' }]);
+        window.QuestShell.render();
         app().replaceChildren(window.QuestPoints.shopView());
         renderTeams();
     }
@@ -1198,7 +1154,7 @@
     function openTeacherDesk() {
         const tile = (iconName, title, text, action) => h('button', { class: 'desk-tile', type: 'button', onclick: () => { closeModal(); action(); } },
             icon(iconName), h('strong', { text: title }), h('span', { text }));
-        openModal('TEACHER DESK', h('div', { class: 'desk' },
+        openModal('Teacher desk', h('div', { class: 'desk' },
             tile('fa-palette', 'Appearance', 'Choose a look (pixel, clean, chalkboard…), colour, text size, effects.', openAppearance),
             tile('fa-people-group', 'Teams and classes', 'Team names, icons and colours; reset points; add a class.', openTeamsEditor),
             tile('fa-hand-sparkles', 'Behaviour points', 'The reasons you give or take points for, and how many.', () => window.QuestPoints.openReasonsEditor()),
@@ -1225,7 +1181,7 @@
         lastMascot = null;
         sagaCache = null;
         save();
-        if (parseRoute().view === 'world') render(); else go('#/world');
+        if (['home', 'world'].includes(parseRoute().view)) render(); else go('#/home');
     }
 
     // The first lesson a class has not finished, on its own map.
@@ -1241,7 +1197,7 @@
     }
 
     function openClassPicker() {
-        openModal('WHICH CLASS?', h('div', { class: 'class-cards' }, classList().map(c => h('button', {
+        openModal('Which class?', h('div', { class: 'class-cards' }, classList().map(c => h('button', {
             class: 'class-card' + (c.id === state.activeClassId ? ' on' : ''), type: 'button',
             onclick: () => { closeModal(); switchClass(c.id); toast(`Now playing with ${c.name}`); }
         }, h('strong', { text: c.name }), h('span', { text: c.map }), h('span', { class: 'class-next', text: `Next: ${c.next}` })))), []);
@@ -1272,7 +1228,7 @@
     function openNewClass() {
         const name = h('input', { type: 'text', class: 'class-name', placeholder: 'e.g. 7B' });
         const map = mapChoice(activeClass().mapId);
-        openModal('NEW CLASS', h('div', { class: 'form' }, field('Class name', name), map.nodes), [{
+        openModal('New class', h('div', { class: 'form' }, field('Class name', name), map.nodes), [{
             label: 'Add class', primary: true, action: () => {
                 if (!name.value.trim()) { name.focus(); toast('Give the class a name.'); return; }
                 const c = { id: uid(), name: name.value.trim(), mapId: map.take(), teams: newTeams(), progress: {}, unlocked: [] };
@@ -1325,12 +1281,12 @@
         const input = h('input', { type: 'file', accept: 'application/json,.json', hidden: true });
         input.addEventListener('change', () => {
             if (!input.files[0]) return;
-            input.files[0].text().then(t => {
+            input.files[0].text().then(async t => {
                 let map = null;
                 try { map = addMapFile(JSON.parse(t)); } catch (e) { map = null; }
                 if (!map) { toast('That file is not a Pixelearn map.'); return; }
                 const cls = activeClass();
-                if (confirm(`"${map.name}" is added. Use it for ${cls.name} now?`)) {
+                if (await askFirst(`"${map.name}" is added. Use it for ${cls.name} now?`, 'Use it now', { no: 'Not now', danger: false })) {
                     cls.mapId = map.id;
                     delete state.welcome;
                     save(); closeModal(); switchClass(cls.id);
@@ -1353,15 +1309,15 @@
                 h('div', { class: 'row-actions' },
                     h('button', { class: 'btn small ghost', type: 'button', onclick: () => saveFile(`${map.name.replace(/[\\/:*?"<>|]+/g, ' ')}.json`, mapFile(map.id)) }, icon('fa-floppy-disk'), ' Save as file'),
                     users.length ? null : h('button', {
-                        class: 'btn small ghost', type: 'button', onclick: () => {
-                            if (!confirm(`Delete the map "${map.name}"? This cannot be undone.`)) return;
+                        class: 'btn small ghost', type: 'button', onclick: async () => {
+                            if (!await askFirst(`Delete the map "${map.name}"? This cannot be undone.`, 'Delete map')) return;
                             forgetDecks(map.units.flatMap(u => u.lessons));
                             state.maps = state.maps.filter(m => m !== map);
                             save(); openMaps();
                         }
                     }, icon('fa-trash'), ' Delete')));
         });
-        openModal('MAPS', h('div', { class: 'form' },
+        openModal('Maps', h('div', { class: 'form' },
             h('p', { text: 'A map is one course: your units, lessons and goals. Classes on the same map share the lessons, not the points or progress. To choose a class\'s map, open Teams and classes.' }),
             rows,
             h('p', { class: 'muted small', text: 'A map file holds titles and goals only: no points, names or PowerPoints.' }),
@@ -1375,7 +1331,7 @@
         const name = h('input', { type: 'text', placeholder: 'e.g. 7B' });
         const map = h('input', { type: 'text', placeholder: 'e.g. Grade 7 Science' });
         const picker = openMapPicker();
-        openModal('WELCOME', h('div', { class: 'form' },
+        openModal('Welcome', h('div', { class: 'form' },
             field('Your class', name),
             field('Name of its map (your course)', map),
             picker.input),
@@ -1399,7 +1355,7 @@
         const row = (label, key, volKey, test) => {
             const on = h('input', { type: 'checkbox', checked: now[key] });
             const vol = h('input', { type: 'range', min: '0', max: '100', value: String(Math.round(now[volKey] * 100)), 'aria-label': `${label} volume` });
-            on.addEventListener('change', () => { A.configure({ [key]: on.checked }); renderTopbarOnly(); });
+            on.addEventListener('change', () => { A.configure({ [key]: on.checked }); refreshMenu(); });
             vol.addEventListener('input', () => A.configure({ [volKey]: Number(vol.value) / 100 }));
             vol.addEventListener('change', test);
             return h('div', { class: 'sound-row' },
@@ -1407,7 +1363,7 @@
                 vol,
                 h('button', { class: 'btn small ghost', type: 'button', onclick: test }, icon('fa-play'), ' Test'));
         };
-        openModal('SOUND AND MUSIC', h('div', { class: 'form' },
+        openModal('Sound and music', h('div', { class: 'form' },
             row('Music', 'music', 'musicVol', () => toast('Music plays on the map, and in a level while the mission clock runs.')),
             row('Sound effects', 'sfx', 'sfxVol', () => play('coin')),
             h('p', { class: 'muted small', text: 'All sound is made live in the browser (chiptune), so it works offline. Music pauses while the noise meter listens. Shortcut: M turns music on or off.' })), []);
@@ -1422,8 +1378,10 @@
         document.body.classList.toggle('teacher', !!state.teacherMode);
         keepAwake(true); // the app is on the projector all lesson
         app().classList.toggle('slides-mode', r.view === 'slides');
+        document.body.classList.toggle('at-home', r.view === 'home');
         if (r.view !== 'slides') window.QuestSlides.leave();
-        if (r.view === 'slides') { renderTopbar([{ label: 'Slides' }]); window.QuestSlides.render(app()); renderTeams(); scrollMain(0); }
+        if (r.view === 'slides') { window.QuestShell.render(); window.QuestSlides.render(app()); renderTeams(); scrollMain(0); }
+        else if (r.view === 'home') { window.QuestShell.render(); renderTeams(); window.QuestHome.render(app()); scrollMain(0); }
         else if (r.view === 'leaderboard') { renderLeaderboard(); scrollMain(0); }
         else if (r.view === 'shop') { renderShop(); scrollMain(0); }
         else renderSaga(r.view === 'unit' ? r.a : null); // old lesson/side links land on the map
@@ -1469,12 +1427,14 @@
     ];
 
     function openShortcuts() {
-        openModal('SHORTCUTS', h('table', { class: 'ranking shortcuts' },
+        openModal('Shortcuts', h('table', { class: 'ranking shortcuts' },
             h('tbody', {}, SHORTCUTS.map(([k, what]) => h('tr', {}, h('td', {}, h('kbd', { text: k })), h('td', { text: what }))))), []);
     }
 
     function onKey(e) {
         if (e.key === 'Escape') {
+            const asking = document.querySelector('.ask-first .ask-no');
+            if (asking) { asking.click(); return; }
             if (document.querySelector('.pair-overlay')) { window.QuestRemote.closePair(); return; }
             const open = document.querySelector('.modal, .game-overlay, .board-overlay, .px-list') || window.QuestToolbox.isOpen();
             if (!open && parseRoute().view === 'slides') { go('#/world'); return; }
@@ -1565,6 +1525,15 @@
         currentLesson: () => currentLesson(),
         finishCurrentLesson: (stars, bonus, marks) => finishCurrentLesson(stars, bonus, marks),
         lessonInfo: id => lessonInfo(id),
+        openLessonCard: id => { const p = sagaLayout().points.find(x => x.lesson && x.lesson.id === id); if (p) openLevelCard(p); },
+        mapName: () => mapOf(state, activeClass()).name,
+        addUnit: () => { go('#/world'); addUnit(); },
+        audioSettings: () => audioSettings(),
+        toggleMusic: () => toggleMusic(),
+        toggleSfx: () => toggleSfx(),
+        toggleFullscreen: () => toggleFullscreen(),
+        toggleTeacher: () => { state.teacherMode = !state.teacherMode; save(); render(); },
+        openTeacherDesk: () => openTeacherDesk(),
         classList: () => classList(),
         switchClass: id => switchClass(id),
         openNewClass: () => openNewClass(),

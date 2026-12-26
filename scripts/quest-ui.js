@@ -138,6 +138,29 @@
         document.querySelectorAll('.modal').forEach(m => m.remove());
     }
 
+    // The same order in every window: dangerous on the left, then the others, the main one last.
+    function inOrder(actions) {
+        const rank = a => (a.primary ? 2 : a.danger ? 0 : 1);
+        return (actions || []).filter(Boolean).sort((a, b) => rank(a) - rank(b));
+    }
+    const actionButton = a => h('button', { class: 'btn ' + (a.primary ? 'go' : a.danger ? 'danger' : 'ghost'), type: 'button', onclick: a.action }, a.label);
+
+    // "Are you sure?" in our own window, on top of the open one. Resolves to true or false.
+    function askFirst(question, yes, { no = 'Keep it', danger = true } = {}) {
+        return new Promise(resolve => {
+            const before = document.activeElement;
+            const answer = value => { box.remove(); if (before && before.isConnected) before.focus(); resolve(value); };
+            const box = h('div', { class: 'modal ask-first', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'askFirstText' },
+                h('div', { class: 'modal-box' },
+                    h('p', { id: 'askFirstText', text: question }),
+                    h('div', { class: 'modal-actions' },
+                        h('button', { class: 'btn ' + (danger ? 'danger' : 'go'), type: 'button', onclick: () => answer(true) }, yes),
+                        h('button', { class: 'btn ask-no ' + (danger ? 'go' : 'ghost'), type: 'button', onclick: () => answer(false) }, no))));
+            document.body.append(box);
+            box.querySelector('.ask-no').focus();
+        });
+    }
+
     function openModal(title, body, actions) {
         // Replacing one window with another keeps the same history entry.
         removeModal();
@@ -152,9 +175,7 @@
                     h('h2', { id: 'modalTitle', text: title }),
                     h('button', { class: 'tool-btn', type: 'button', 'aria-label': 'Close', onclick: closeModal }, icon('fa-xmark'))),
                 h('div', { class: 'modal-body' }, body),
-                h('div', { class: 'modal-actions' }, (actions || []).map(a => a ? h('button', {
-                    class: 'btn' + (a.primary ? ' go' : a.danger ? ' danger' : ' ghost') + (a.display ? ' display' : ''), type: 'button', onclick: a.action
-                }, a.label) : null))));
+                h('div', { class: 'modal-actions' }, inOrder(actions).map(actionButton))));
         dialog.addEventListener('click', e => { if (e.target === dialog) closeModal(); });
         document.body.append(dialog);
         const first = dialog.querySelector('input, textarea, select, button.go');
@@ -341,5 +362,5 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchSelects);
     else watchSelects();
 
-    global.QuestUI = Object.freeze({ uid, readJSON, writeJSON, h, icon, minutesOf, plainText, toast, openModal, closeModal, field, select, fmt, overlayOpened, overlayClosed, navigate });
+    global.QuestUI = Object.freeze({ uid, readJSON, writeJSON, h, icon, minutesOf, plainText, toast, openModal, askFirst, closeModal, field, select, fmt, overlayOpened, overlayClosed, navigate });
 })(window);

@@ -265,7 +265,7 @@
 
         return [
             h('div', { class: 'tb-tabs', role: 'tablist' },
-                [['team', 'A team'], ['names', 'A learner']].map(([m, label]) => h('button', {
+                [['team', 'A team'], ['names', 'A student']].map(([m, label]) => h('button', {
                     class: 'tb-tab' + (picker.mode === m ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': String(picker.mode === m),
                     onclick: () => { picker.mode = m; render(); }
                 }, label))),
@@ -373,7 +373,7 @@
 
     function makeGroups() {
         const names = picker.names.split(/\r?\n|,/).map(n => n.trim()).filter(Boolean);
-        if (names.length < 2) { toast('Type the learners\' names first (they are not saved).'); return; }
+        if (names.length < 2) { toast('Type the students\' names first (they are not saved).'); return; }
         for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
         const count = Math.max(1, Math.round(names.length / groups.size));
         groups.result = Array.from({ length: count }, () => []);
@@ -383,7 +383,7 @@
     }
 
     function groupsTool() {
-        const area = h('textarea', { rows: '5', placeholder: 'Learners\' names, one per line or separated by commas', 'aria-label': 'Names' });
+        const area = h('textarea', { rows: '5', placeholder: 'Students\' names, one per line or separated by commas', 'aria-label': 'Names' });
         area.value = picker.names;
         area.addEventListener('input', () => { picker.names = area.value; });
         return [
@@ -425,7 +425,7 @@
         if (!drawer) {
             drawer = h('aside', { class: 'toolbox', role: 'dialog', 'aria-label': 'Toolbox' },
                 h('div', { class: 'tb-head' },
-                    h('h2', {}, icon('fa-toolbox'), ' TOOLBOX'),
+                    h('h2', {}, icon('fa-toolbox'), ' Toolbox'),
                     h('button', { class: 'tool-btn', type: 'button', 'aria-label': 'Close the toolbox', onclick: close }, icon('fa-xmark'))),
                 h('div', { class: 'tb-nav', role: 'tablist' }, TOOLS.map(([key, ic, label]) => h('button', {
                     type: 'button', role: 'tab', 'data-tool': key, onclick: () => { current = key; render(); Q().play('click'); }

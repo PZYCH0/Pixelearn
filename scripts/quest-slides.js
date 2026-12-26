@@ -76,7 +76,7 @@
         rerender();
         try {
             const d = await loading;
-            if (!d.slides.length) throw new Error('This deck has no slides.');
+            if (!d.slides.length) throw new Error('This PowerPoint has no slides.');
             deck = d;
             deckName = name;
             index = 0;
@@ -120,7 +120,7 @@
             const check = await window.PptxReader.open(buf);
             const empty = !check.slides.length;
             check.close();
-            if (empty) throw new Error('This deck has no slides.');
+            if (empty) throw new Error('This PowerPoint has no slides.');
             await dbPut('lesson:' + id, { name, buf });
             return name;
         } catch (e) {
@@ -168,7 +168,7 @@
                 h('div', { class: 'slides-empty-icon', 'aria-hidden': 'true' }, icon('fa-person-chalkboard')),
                 h('h2', { text: 'Show your slides' }),
                 h('p', { class: 'muted', text: 'Open a PowerPoint (.pptx). Made in Google Slides? Download it as .pptx first.' }),
-                h('button', { class: 'btn go big', type: 'button', onclick: () => fileInput.click() }, icon('fa-folder-open'), ' Open a deck'),
+                h('button', { class: 'btn go big', type: 'button', onclick: () => fileInput.click() }, icon('fa-folder-open'), ' Open a PowerPoint'),
                 h('p', { class: 'muted small', text: 'Or drop the file here. It stays on this computer.' })));
         return drop;
     }
@@ -176,7 +176,7 @@
     function loadingScreen() {
         return h('div', { class: 'slides-empty' }, h('div', { class: 'slides-empty-card' },
             h('div', { class: 'slides-empty-icon spin', 'aria-hidden': 'true' }, icon('fa-spinner')),
-            h('h2', { text: 'Opening your deck…' })));
+            h('h2', { text: 'Opening your slides…' })));
     }
 
     function go(i, revealed) {
@@ -326,11 +326,6 @@
         if (k === 'a' || k === 'A') { if (player) player.toggleAudio(); return true; }
         if (k === 'Escape') { location.hash = '#/world'; return true; }
         return false;
-    }
-
-    // Opening Pixelearn with a deck already kept: start on its first slide.
-    if (!location.hash || location.hash === '#' || location.hash === '#/') {
-        dbGet('current').then((saved) => { if (saved && saved.buf && !location.hash.replace(/^#\/?/, '')) location.hash = '#/slides'; }).catch(() => {});
     }
 
     window.QuestSlides = {

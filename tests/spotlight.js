@@ -8,7 +8,7 @@ const { ok, done } = suite();
   const st = w.Quest.state;
   ok(st.units.length === 0 && st.maps.length === 1, 'a new teacher starts with an empty map');
   ok(!w.PIXELEARN_CURRICULA && !fs.existsSync(__dirname + '/../scripts/curricula.js'), 'no book is built into the app');
-  ok((d.querySelector('#modalTitle') || {}).textContent === 'WELCOME', 'first run asks for a class and a map name');
+  ok((d.querySelector('#modalTitle') || {}).textContent === 'Welcome', 'first run asks for a class and a map name');
   const inputs = d.querySelectorAll('.modal input[type=text]');
   inputs[0].value = '7B'; inputs[1].value = 'Grade 7 Science';
   click([...d.querySelectorAll('.modal-actions button')].find((b) => b.textContent === 'Start')); await sleep(300);

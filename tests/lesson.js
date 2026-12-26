@@ -37,6 +37,8 @@ const before = (w) => {
   const cls = () => w.Quest.activeClass();
   const lessonAt = (u, l) => st().units[u].lessons[l];
   const button = (text) => [...d.querySelectorAll('.modal button')].find((x) => x.textContent.includes(text));
+  // opening a deck takes longer on a busy machine: wait for it, not for a fixed time
+  const presented = async () => { for (let i = 0; i < 100 && !(d.body.classList.contains('presenting') && d.querySelector('.slides-count')); i++) await sleep(50); await sleep(100); };
   const title = () => (d.querySelector('#modalTitle') || {}).textContent;
   const count = () => (d.querySelector('.slides-count') || {}).textContent;
   const openNode = async () => { w.location.hash = '#/world'; await sleep(200); click(d.querySelector('.node.current')); await sleep(60); };
@@ -61,14 +63,14 @@ const before = (w) => {
   ok(!!d.querySelector('.node.has-slides'), 'the map shows which checkpoints have slides');
 
   await openNode();
-  click(button('Start')); await sleep(600);
+  click(button('Start')); await presented();
   ok(w.location.hash === '#/slides' && d.body.classList.contains('presenting'), 'Start presents the lesson');
   ok(d.querySelectorAll('.goals-cover li').length === 4, 'the goals come first');
   key('ArrowRight'); await sleep(60);
   ok(!d.querySelector('.goals-cover') && d.querySelector('.slides-stage .pxs-slide') && /^1 \//.test(count()), 'next: slide 1');
   w.QuestSlides.go(w.QuestSlides.deck.slides.length - 1); await sleep(60);
   for (let i = 0; i < 12 && !d.querySelector('.modal'); i++) { key('ArrowRight'); await sleep(40); }
-  ok(title() === 'DID WE GET THERE?', 'after the last slide: "Did we get there?"');
+  ok(title() === 'Did we get there?', 'after the last slide: "Did we get there?"');
   w.QuestSlides.next(); await sleep(60);
   ok(d.querySelectorAll('.modal').length === 1, 'pressing next again does not stack a second window');
   const save = () => button('Back to the map');
@@ -88,11 +90,11 @@ const before = (w) => {
   w.QuestPoints.ensure(st()); st().activeClassId = 'b'; w.Quest.save(); w.Quest.render(); await sleep(150);
   await openNode();
   ok(!!button('Start') && !cls().progress[first.id], 'another class: same slides, its own progress');
-  click(d.querySelector('.modal input[type=checkbox]')); click(button('Start')); await sleep(600);
+  click(d.querySelector('.modal input[type=checkbox]')); click(button('Start')); await presented();
   ok(!d.querySelector('.goals-cover') && !!d.querySelector('.pxs-slide'), '"Show the goals first" can be switched off');
   ok(!!d.querySelector('.slides-finish'), 'the slide bar can finish a lesson early');
   click(d.querySelector('.slides-finish')); await sleep(60);
-  ok(title() === 'DID WE GET THERE?', '…with the same check');
+  ok(title() === 'Did we get there?', '…with the same check');
   key('Escape'); await sleep(120);
   ok(!cls().progress[first.id], 'closing the check records nothing');
 
@@ -105,7 +107,7 @@ const before = (w) => {
   w.location.hash = '#/world'; await sleep(200);
   lessonAt(0, 0).goals = []; w.Quest.save(); w.Quest.render(); await sleep(100);
   await openNode(); click(button('Lesson done')); await sleep(60);
-  ok(title() === 'LESSON COMPLETE!' && !!d.querySelector('.star-pick'), 'no goals: the teacher picks the stars, as before');
+  ok(title() === 'Lesson complete!' && !!d.querySelector('.star-pick'), 'no goals: the teacher picks the stars, as before');
   key('Escape'); await sleep(120);
 
   await openNode(); click(button('Remove')); await sleep(80);

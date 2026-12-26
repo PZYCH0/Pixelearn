@@ -1,0 +1,70 @@
+/* Pixelearn Home. Colours, fonts, buttons and cards come from the chosen look.
+   Sized from the screen's height so it fits a projector without scrolling. */
+body.at-home #teams { display: none; }
+body.at-home main { padding: 0; }
+
+.home {
+    display: grid; grid-template-columns: minmax(0, 1fr) 16em; gap: 1em;
+    min-height: 100%; padding: 1em; font-size: var(--shell-size); line-height: 1.3;
+}
+.home h1, .home h2, .home p { margin: 0; }
+.home h2 { font-size: 1.1em; font-weight: 800; margin-bottom: .45em; }
+.home .btn { font-size: 1em; min-height: 2.6em; padding: 0 1.2em; }
+.home .btn.big { font-size: 1.15em; }
+.home button:not(.btn), .home a { border: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: none; }
+
+.home-main { display: flex; flex-direction: column; gap: 1em; min-width: 0; }
+.home-hero { position: relative; overflow: hidden; border-radius: var(--radius-lg); padding: 1.4em 1.6em; min-height: 13em; color: #14213d; background: linear-gradient(180deg, #a9d6ff, #e4f3ff); }
+/* the picture is a day sky in light looks and a night sky in dark ones */
+body:not(.look-light) .home-hero { color: #fff; background: linear-gradient(180deg, #101b3d, #2c4a86); }
+body:not(.look-light) .home-hero h1 em { color: #ffd45c; }
+body:not(.look-light) .home-hero .home-mapname { background: rgba(0, 0, 0, .45); }
+.home-hero h1, .home-hero p, .home-hero .btn { position: relative; z-index: 1; }
+.home-hero h1 { font-size: 2.6em; line-height: 1.1; font-weight: 800; max-width: 62%; overflow-wrap: anywhere; }
+.home-hero h1 em { font-style: normal; color: #0b4fb8; }
+.home-hero p { font-size: 1.25em; margin: .5em 0 .8em; max-width: 58%; }
+.home-art { position: absolute; right: 0; bottom: 0; width: 55%; height: 100%; }
+.home-art svg { display: block; width: 100%; height: 100%; }
+.home .home-mapname { position: absolute; z-index: 1; top: .8em; inset-inline-end: .8em; background: rgba(255, 255, 255, .85); border-radius: 99px; padding: .3em .9em; font-weight: 700; font-size: .9em; }
+
+.home-next { display: flex; align-items: center; gap: 1em; background: var(--accent-soft); border-radius: var(--radius-lg); padding: .8em 1em; }
+.home-num { flex: 0 0 auto; width: 2.6em; height: 2.6em; display: grid; place-items: center; border-radius: var(--radius); background: var(--accent); color: var(--on-accent); font-weight: 800; font-size: 1.3em; }
+.home-next-text { flex: 1; min-width: 0; display: grid; gap: .2em; }
+.home-next-text strong { font-size: 1.2em; }
+.home-next-text span { color: var(--muted); }
+.home-bar { height: .5em; border-radius: 99px; background: var(--track); overflow: hidden; }
+.home-bar i { display: block; height: 100%; background: var(--accent); }
+
+.home-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7em; }
+.home .home-tool { display: grid; justify-items: start; gap: .25em; text-align: start; padding: .8em; border-radius: var(--radius-lg); background: color-mix(in srgb, var(--c) 13%, var(--panel)); }
+.home-tool i { width: 2.2em; height: 2.2em; display: grid; place-items: center; border-radius: 50%; background: var(--c); color: #fff; }
+.home-tool strong { font-size: 1.05em; }
+.home-tool span { color: var(--muted); font-size: .9em; }
+.home-tool.violet { --c: #6a4fd8; }
+.home-tool.red { --c: #d6412f; }
+.home-tool.green { --c: #178a4c; }
+.home-tool.orange { --c: #c2680a; }
+
+.home-classes { display: flex; flex-wrap: wrap; gap: .7em; }
+.home .home-class { display: grid; text-align: start; padding: .55em 1em; min-width: 9em; max-width: 15em; }
+.home-class span { color: var(--muted); font-size: .9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home .home-class.add { align-content: center; }
+
+.home-right { display: flex; flex-direction: column; gap: 1em; min-width: 0; }
+.home-goal, .home-board { padding: .9em; }
+.home-goal { text-align: center; }
+.home-goal h2 { text-align: start; }
+.home-ring { width: 7em; height: 7em; margin: 0 auto .4em; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--accent) var(--pct), var(--track) 0); }
+.home-ring > div { width: 5.6em; height: 5.6em; border-radius: 50%; background: var(--panel); display: grid; place-content: center; }
+.home-ring b { font-size: 1.6em; line-height: 1; }
+.home-ring span { color: var(--muted); font-size: .85em; }
+.home-board { display: grid; gap: .25em; align-content: start; }
+.home .home-team { display: flex; align-items: center; gap: .6em; min-height: 2.5em; padding: 0 .5em; border-radius: var(--radius); border-inline-start: .35em solid var(--team); background: var(--panel-lo); text-align: start; }
+.home-place { width: 1.2em; font-weight: 800; color: var(--muted); }
+.home-emoji { font-size: 1.3em; }
+.home-team-name { flex: 1; font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+@media (max-width: 900px) {
+    .home { grid-template-columns: minmax(0, 1fr); }
+    .home-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

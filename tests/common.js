@@ -18,7 +18,7 @@ function savedTeacher() {
 async function open(opts = {}) {
   const vc = new VirtualConsole(); const errs = [];
   vc.on('jsdomError', e => { if (!/getContext|Not implemented/.test(e.message)) errs.push(e.message.slice(0, 200)); });
-  const dom = await JSDOM.fromURL(opts.url || 'http://127.0.0.1:3101/index.html', { runScripts: 'dangerously', resources: opts.resources || 'usable', pretendToBeVisual: true, virtualConsole: vc,
+  const dom = await JSDOM.fromURL(opts.url || 'http://127.0.0.1:3101/index.html#/world', { runScripts: 'dangerously', resources: opts.resources || 'usable', pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) {
       Object.defineProperty(w, 'confetti', { configurable: true, get() { return () => {}; }, set() {} });
       w.scrollTo = () => {}; w.confirm = () => true; w.Element.prototype.scrollIntoView = function () {};

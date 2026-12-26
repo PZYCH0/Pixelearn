@@ -145,7 +145,7 @@
 
     function paintSlides(s) {
         const sl = s.slides;
-        if (!sl) { deck = null; deckId = null; previewMsg('No deck open on the laptop.'); $('nextThumb').innerHTML = ''; return; }
+        if (!sl) { deck = null; deckId = null; previewMsg('No slides open on the laptop.'); $('nextThumb').innerHTML = ''; return; }
         if (sl.deckId && sl.deckId !== deckId) { loadDeck(sl.deckId); return; }
         if (!sl.deckId) { previewMsg('Waiting for the laptop to send the slides… If this stays, reload Pixelearn on the laptop (Ctrl+Shift+R).'); $('nextThumb').innerHTML = ''; return; }
         if (!deck) return;
@@ -206,18 +206,29 @@
         resultTimer = setTimeout(() => { box.hidden = true; }, 5000);
     }
 
+    let shownColours = '';
+    function paintColours(colours) {
+        const key = JSON.stringify(colours || {});
+        if (key === shownColours) return;
+        shownColours = key;
+        for (const [name, value] of Object.entries(colours || {})) document.documentElement.style.setProperty(name, value);
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta && colours && colours['--night-1']) meta.content = colours['--night-1'];
+    }
+
     function paint(s) {
         const first = !state;
         settle(s);
         state = s;
         status('Connected', true);
+        paintColours(s.colours);
         $('className').textContent = !s.className ? '' : (s.classes || []).length > 1 ? `${s.className} ▾` : s.className;
 
         // bottom bar
         const sl = s.slides;
         $('slideNum').textContent = !sl ? '' : sl.cover ? 'Goals' : `${sl.index + 1} / ${sl.total}`;
         $('prev').disabled = !sl || sl.index === 0;
-        $('nextLabel').textContent = !sl ? 'SHOW SLIDES' : s.route !== 'slides' ? 'BACK TO SLIDES' : sl.cover ? 'SLIDE 1' : sl.clicksLeft ? `REVEAL (${sl.clicksLeft})` : atLessonEnd(s) ? 'FINISH LESSON' : sl.index + 1 >= sl.total ? 'END' : 'NEXT SLIDE';
+        $('nextLabel').textContent = !sl ? 'Show slides' : s.route !== 'slides' ? 'Back to slides' : sl.cover ? 'Slide 1' : sl.clicksLeft ? `Reveal (${sl.clicksLeft})` : atLessonEnd(s) ? 'Finish lesson' : sl.index + 1 >= sl.total ? 'End' : 'Next slide';
 
         // slides tab
         paintSlides(s);
@@ -237,7 +248,6 @@
         document.querySelectorAll('[data-route]').forEach((b) => b.classList.toggle('on', b.dataset.route === s.route));
 
         // ask, today, hide scores
-        paintAsk(s.ask);
         const d = s.today;
         $('today').textContent = !d || !(d.praise + d.fix) ? 'No points yet today.'
             : `${d.praise} praise, ${d.fix} correction${d.fix === 1 ? '' : 's'}. ` + Object.entries(d.reasons).map(([k, n]) => `${k} ${n}`).join(' · ')
@@ -260,6 +270,7 @@
             if (!first) { const team = s.teams[s.pick.index]; if (team) showResult(`<span class="r-big">${team.emoji}</span> ${esc(team.name)}`); }
             seenPick = s.pick.at;
         }
+        paintAsk(s.ask);   // after the random team: the one who must answer wins
         if (s.dice && s.dice.at && s.dice.at !== seenDice) {
             if (!first) showResult(`<i class="fa-solid fa-dice"></i> <span class="r-big">${s.dice.values.join(' + ')}</span>` + (s.dice.values.length > 1 ? ` = ${s.dice.values.reduce((a, b) => a + b, 0)}` : ''));
             seenDice = s.dice.at;

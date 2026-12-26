@@ -1,0 +1,61 @@
+/* ==========================================================================
+   Pixelearn — the side menu and the parts every screen shares.
+   Colours, fonts and corners always come from the chosen look (looks.css).
+   One rule each: accent-filled = the main button or the chosen option,
+   pale accent = where you are, one focus ring (--focus), one card (.card).
+   ========================================================================== */
+
+.side {
+    grid-row: 1 / -1; grid-column: 1; z-index: 20;
+    display: flex; flex-direction: column; gap: .8em; width: 12.5em; padding: 1em .7em;
+    overflow-y: auto; overflow-x: hidden; scrollbar-width: thin;
+    background: var(--bar-bg); border-inline-end: 1px solid var(--line);
+    font-size: var(--shell-size);
+}
+.side-brand { display: flex; align-items: center; gap: .5em; padding: 0 .3em; font-family: var(--display); font-size: 1.2em; }
+.side-brand .brand-heart { width: 2.1rem; }
+body:not(.look-smooth) .side-brand { font-size: .82em; }
+.side-nav, .side-foot { display: grid; gap: .25em; }
+.side-foot { margin-top: auto; }
+.side-item, .side-small { border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: var(--radius); min-height: 2.6em; }
+.side-item { display: flex; align-items: center; gap: .7em; width: 100%; padding: 0 .7em; font-weight: 700; text-align: start; text-decoration: none; white-space: nowrap; }
+.side-item i { width: 1.3em; text-align: center; flex: none; }
+.side-item:hover, .side-small:hover { background: var(--accent-soft); color: var(--text); }
+.side-item[aria-current="page"] { background: var(--accent-soft); color: var(--text); font-weight: 800; box-shadow: inset 4px 0 0 var(--accent); }
+.side-item.side-mode.on { background: var(--accent); color: var(--on-accent); }
+.side-icons { display: grid; grid-template-columns: repeat(4, 1fr); }
+.side-small { padding: 0; }
+.side-small.off i { opacity: .45; }
+.side-small.on { background: var(--accent-soft); color: var(--text); }
+.side .class-pick { width: 100%; }
+.side .class-pick .px-select.px-select.px-select { min-height: 0; padding: .1em .3em; background: none; box-shadow: none; clip-path: none; font-weight: 800; }
+.side .class-pick .px-select { flex: 1; min-width: 0; max-width: none; font-size: 1em; }
+body.presenting .side { display: none; }
+
+/* on Home the timer and the mode of work sit at the bottom, clear of the goal and the teams */
+body.at-home .timer-pill, body.at-home .work-badge { top: auto; bottom: 1rem; right: calc(18.5 * var(--shell-size)); }
+body.at-home:has(.work-badge) .timer-pill { bottom: 4.6rem; }
+
+.card { background: var(--panel); color: var(--text); border-radius: var(--radius-lg); box-shadow: var(--sh-raise); }
+
+/* "Are you sure?" */
+.ask-first { z-index: 60; }
+.ask-first .modal-box { width: min(32rem, 100%); }
+.ask-first p { margin: 0; padding: 1.4rem 1.4rem .4rem; font-size: 1.15rem; font-weight: 700; }
+
+/* a dangerous button stands apart from the others */
+.modal-actions:empty { display: none; }
+.modal-actions .danger:first-child:not(:last-child) { margin-inline-end: auto; }
+
+@media (max-width: 900px) {
+    body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+    main { grid-column: 1; grid-row: 2; }
+    .teams { grid-column: 1; grid-row: 3; }
+    body.presenting main { grid-row: 1 / -1; }
+    .side { grid-row: 1; width: auto; flex-direction: row; align-items: center; padding: .4em; border-inline-end: 0; border-bottom: 1px solid var(--line); }
+    .side-brand, .side-item span { display: none; }
+    .side-nav, .side-foot, .side-icons { display: flex; margin: 0; }
+    .side-item { width: auto; min-width: 2.75em; justify-content: center; }
+    .side-small { min-width: 2.75em; }
+    .side .class-pick { width: auto; flex: 0 0 9em; }
+}

@@ -37,7 +37,7 @@ const until = async (fn, ms = 4000) => { const t = Date.now(); while (Date.now()
 
 (async () => {
   await fetch('http://127.0.0.1:3100/api/pair/forget', { method: 'POST' });
-  const P = await open({ url: 'http://127.0.0.1:3100/index.html', before: lend, wait: 800 });
+  const P = await open({ url: 'http://127.0.0.1:3100/index.html#/world', before: lend, wait: 800 });
   const pw = P.w, pd = P.d;
   ok(await until(() => pw.QuestRemote.available), 'projector finds the Pixelearn server');
   pw.location.hash = '#/slides'; await sleep(300);
@@ -77,7 +77,7 @@ const until = async (fn, ms = 4000) => { const t = Date.now(); while (Date.now()
   ok(await until(() => fd.querySelectorAll('.r-thumb').length === 14), 'All slides: 14 thumbnails');
   F.click(fd.querySelectorAll('.r-thumb')[5]);
   ok(await until(() => pw.QuestSlides.index === 5), 'tap thumbnail 6: the projector jumps to slide 6');
-  ok(await until(() => $('slideNum').textContent === '6 / 14' && /REVEAL \(9\)/.test($('nextLabel').textContent)), 'phone: slide 6, 9 to reveal');
+  ok(await until(() => $('slideNum').textContent === '6 / 14' && /Reveal \(9\)/.test($('nextLabel').textContent)), 'phone: slide 6, 9 to reveal');
   ok(await until(() => /Listen and circle/.test(fd.querySelector('#preview').textContent)), 'preview follows to slide 6');
   const hidden = (id) => pd.querySelector(`.slides-stage .pxs-shape[data-id="${id}"]`).style.visibility === 'hidden';
   F.click($('next'));
@@ -163,7 +163,7 @@ const until = async (fn, ms = 4000) => { const t = Date.now(); while (Date.now()
   ok(await until(() => { const p = pw.Quest.activeClass().progress[attach.lesson.id]; return p && p.complete && p.stars === 3 && p.marks.length === 2; }), 'marked from the phone: stars and marks are saved');
   F.click(fd.querySelector('[data-route="leaderboard"]'));
   ok(await until(() => pw.location.hash === '#/leaderboard'), 'CHAMPIONS opens on the projector');
-  ok(await until(() => /BACK TO SLIDES/.test($('nextLabel').textContent)), 'phone NEXT becomes "Back to slides"');
+  ok(await until(() => /Back to slides/.test($('nextLabel').textContent)), 'phone NEXT becomes "Back to slides"');
   F.click($('next'));
   ok(await until(() => pw.location.hash.startsWith('#/slides') && pw.QuestSlides.index === 5), '…and takes the class back to the same slide');
 
@@ -204,6 +204,12 @@ const until = async (fn, ms = 4000) => { const t = Date.now(); while (Date.now()
   ok(await until(() => $('teams').children.length === 1), 'and the phone shows that class\'s teams');
   pw.Quest.switchClass(home.id);
   ok(await until(() => $('teams').children.length === 6), 'back again');
+
+  /* the phone wears the look chosen on the laptop */
+  const lookWas = pw.Quest.state.look;
+  pw.Quest.state.look = { id: 'clean', accent: '#8b5cf6' }; pw.Looks.apply(pw.Quest.state.look);
+  ok(await until(() => fd.documentElement.style.getPropertyValue('--accent') === '#8b5cf6'), 'a new colour on the laptop reaches the phone');
+  pw.Quest.state.look = lookWas; pw.Looks.apply(lookWas);
 
   /* silly input */
   const tok = fw.localStorage.getItem('pixelearnRemoteToken');
@@ -266,6 +272,12 @@ const until = async (fn, ms = 4000) => { const t = Date.now(); while (Date.now()
   F.click($('ask'));
   ok(await until(() => pd.querySelector('.ask-number'), 6000), 'ASK shows a team and a number on the projector');
   ok(await until(() => /number \d/.test($('result').textContent)), 'and tells the phone who');
+  $('result').textContent = '';
+  const lastAt = (pw.Quest.lastPick() || {}).at;
+  pw.Quest.pickTeam();
+  while ((pw.Quest.lastPick() || {}).at === lastAt) await sleep(5);
+  pw.ClassAsk.ask();   // both reach the phone in one message
+  ok(await until(() => $('result').textContent) && /number \d/.test($('result').textContent), 'a random team and then Ask, quickly: the phone shows who answers');
   F.click($('next'));
   ok(await until(() => !pd.querySelector('.ask-splash')), 'Next puts the card away');
 

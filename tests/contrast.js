@@ -21,6 +21,14 @@ for (const [, id, accent] of js.matchAll(/\{ id: '(\w+)',[\s\S]*?accent: '(#\w+)
   need(v['--muted'], v['--panel'], 4.5, 'small grey text on a card');
   need(onColor(accent), accent, 4.5, 'text on the accent colour');
   need(accent, v['--panel'], 3, 'big accent words on a card');
+  need(v['--text'], v['--panel-lo'], 4.5, 'text in a field');
+  need(v['--muted'], v['--panel-lo'], 4.5, 'small grey text in a tinted box');
+  // the main button and the dangerous button, when the look gives them fixed colours
+  for (const kind of ['go', 'danger']) {
+    const rule = looks.match(new RegExp(`body\\[data-look="${id}"\\] \\.btn\\.${kind} \\{([^}]*)\\}`));
+    const fg = rule && rule[1].match(/[; ]color: (#\w+)/), bg = rule && rule[1].match(/background: (#\w+)/);
+    if (fg && (bg || kind === 'danger')) need(fg[1], bg ? bg[1] : '#ffffff', 4.5, `the ${kind === 'go' ? 'main' : 'dangerous'} button`);
+  }
 }
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(0);

@@ -74,7 +74,8 @@ own language setting: an Arabic interface never changes an English lesson. Admin
 stay in Arabic. New screens use logical CSS properties so right-to-left works.
 
 **Looks:** new teachers start with a calm, high-contrast look. Pixel is one choice among several.
-Every look passes the same rules, or it does not ship.
+Every look passes the same rules, or it does not ship. New screens take colours, corners and
+fonts from the look, never their own.
 
 ## 5. Rules and policy
 

@@ -16,8 +16,8 @@
     const LOOKS = [
         { id: 'pixel', name: 'Pixel Quest', desc: 'Retro pixel-art game. The original.', dark: true, accent: '#ff4fa3',
             swatch: ['#1b1038', '#ff4fa3', '#ffd23f', '#3ee07a'], map: 'pixel' },
-        { id: 'clean', name: 'Clean', desc: 'Calm, modern and professional.', dark: false, accent: '#4f6bed',
-            swatch: ['#f4f6fb', '#4f6bed', '#ffffff', '#1f2a44'], map: 'soft' },
+        { id: 'clean', name: 'Clean', desc: 'Calm, modern and professional.', dark: false, accent: '#1667e0',
+            swatch: ['#f2f7ff', '#1667e0', '#ffffff', '#14213d'], map: 'soft' },
         { id: 'playful', name: 'Playful', desc: 'Bright, round and cartoony.', dark: false, accent: '#c2410c',
             swatch: ['#fff4d6', '#c2410c', '#3ec1d3', '#7b4ff0'], map: 'emoji' },
         { id: 'contrast', name: 'High contrast', desc: 'Light and very readable, for weak projectors.', dark: false, accent: '#0050c8',
@@ -33,7 +33,7 @@
         { id: 'comic', name: 'Comic book', desc: 'Bold outlines, halftone dots, POW!', dark: false, accent: '#d31520',
             swatch: ['#fff7cc', '#d31520', '#1e88e5', '#111111'], map: 'comic' },
     ];
-    const ACCENTS = ['#ff4fa3', '#e8202a', '#ff6b35', '#ffb300', '#3ee07a', '#13a89e', '#3ba7ff', '#4f6bed', '#8b5cf6', '#6d4c41'];
+    const ACCENTS = ['#ff4fa3', '#e8202a', '#ff6b35', '#ffb300', '#3ee07a', '#13a89e', '#3ba7ff', '#1667e0', '#8b5cf6', '#6d4c41'];
     const TEXT_SIZES = [[0.9, 'Small'], [1, 'Normal'], [1.15, 'Large'], [1.3, 'Extra large']];
     const EFFECTS = [['full', 'Full', 'Confetti, motion and sounds'], ['gentle', 'Gentle', 'Less confetti and motion, softer sounds'], ['off', 'Off', 'No confetti, no motion, no sound effects']];
 
@@ -77,6 +77,7 @@
         root.style.setProperty('--accent', accent);
         root.style.setProperty('--pink', accent);
         root.style.setProperty('--on-accent', onColor(accent));
+        root.style.setProperty('--text-size', String(settings.text || 1));
         root.style.fontSize = settings.text && settings.text !== 1 ? `calc(${BASE_FONT} * ${settings.text})` : '';
         const meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.content = look.swatch[0];
@@ -149,7 +150,7 @@
     // How each look paints the map: band colours, pattern, decoration, road.
     const STYLES = {
         soft: { band: (t) => [mix(t.top, '#ffffff', 0.55), mix(t.bottom, '#ffffff', 0.6)], pattern: 'blobs', decor: 'soft',
-            road: { fill: '#ffffff', edge: 'rgba(31,42,68,.16)', w: 11, dash: null, done: '#4f6bed' }, fog: 'rgba(244,246,251,.72)' },
+            road: { fill: '#ffffff', edge: 'rgba(31,42,68,.16)', w: 11, dash: null, done: '#1667e0' }, fog: 'rgba(244,246,251,.72)' },
         emoji: { band: (t) => [t.top, t.bottom], pattern: 'blobs', decor: 'emoji',
             road: { fill: '#fff6e0', edge: '#e0a458', w: 13, dash: '#ffb347', done: '#ff6b35' }, fog: 'rgba(255,244,214,.6)' },
         clear: { band: (t) => [mix(t.top, '#ffffff', 0.82), mix(t.bottom, '#ffffff', 0.86)], pattern: 'none', decor: 'shapes-faint',
@@ -422,7 +423,7 @@
             effects.replaceChildren(...EFFECTS.map(([v, label, tip]) => h('button', { type: 'button', role: 'radio', title: tip, class: draft.effects === v ? 'on' : '', 'aria-checked': String(draft.effects === v), onclick: () => set('effects', v) }, label)));
         }
         paint();
-        openModal('APPEARANCE', h('div', { class: 'form appearance' },
+        openModal('Appearance', h('div', { class: 'form appearance' },
             h('h3', { class: 'ap-h' }, icon('fa-palette'), ' Look'), looksGrid,
             h('h3', { class: 'ap-h' }, icon('fa-droplet'), ' Accent colour'), accents,
             h('div', { class: 'ap-two' },

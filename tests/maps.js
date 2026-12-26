@@ -13,7 +13,7 @@ const { ok, done } = suite();
   const button = (text) => [...d.querySelectorAll('.modal button')].find((b) => b.textContent.includes(text));
   const title = () => (d.querySelector('#modalTitle') || {}).textContent;
 
-  ok(title() === 'WHICH CLASS?', 'two classes: the app asks which one');
+  ok(title() === 'Which class?', 'two classes: the app asks which one');
   const cards = [...d.querySelectorAll('.class-card')];
   ok(cards.length === 2 && /Welcome to English/.test(cards[0].textContent) && /Hi! How are you\?/.test(cards[1].textContent), 'each class shows its next lesson');
   click(cards[1]); await sleep(300);
@@ -24,7 +24,7 @@ const { ok, done } = suite();
   w.Quest.openNewClass(); await sleep(60);
   // jsdom cannot paint: this guards the rule that keeps a hidden field hidden
   const css = require('fs').readFileSync(__dirname + '/../styles/quest-map.css', 'utf8');
-  ok(/\.field\[hidden\]\s*\{\s*display:\s*none/.test(css), 'the new map\'s name box stays hidden until "New empty map" is chosen');
+  ok(/\n\[hidden\]\s*\{\s*display:\s*none !important/.test(css), 'the new map\'s name box stays hidden until "New empty map" is chosen');
   d.querySelector('.modal input.class-name').value = 'Club';
   const sel = d.querySelector('.modal select'); sel.value = 'new'; sel.dispatchEvent(new w.Event('change', { bubbles: true }));
   d.querySelector('.modal input.map-name').value = 'Chess club';

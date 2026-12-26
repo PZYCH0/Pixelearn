@@ -4,7 +4,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log(
 (async () => {
   const vc = new VirtualConsole(); const errs = [];
   vc.on('jsdomError', e => { if (!/getContext|Not implemented/.test(e.message)) errs.push(e.message.slice(0, 200)); });
-  const dom = await JSDOM.fromURL('http://127.0.0.1:3101/index.html', { runScripts: 'dangerously', resources: 'usable', pretendToBeVisual: true, virtualConsole: vc,
+  const dom = await JSDOM.fromURL('http://127.0.0.1:3101/index.html#/world', { runScripts: 'dangerously', resources: 'usable', pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) { w.localStorage.setItem('pixelearnQuest', require('./common.js').savedTeacher()); Object.defineProperty(w, 'confetti', { configurable: true, get() { return () => {}; }, set() {} }); w.scrollTo = () => {}; w.confirm = () => true; w.Element.prototype.scrollIntoView = function () {}; w.HTMLMediaElement.prototype.play = () => Promise.resolve(); } });
   const w = dom.window, d = w.document;
   await new Promise(r => w.addEventListener('load', r)); await sleep(600);
@@ -72,7 +72,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log(
   cls().goal.target = P.goalProgress(cls()) + 3; cls().goal.reached = false; w.Quest.save(); P.renderGoalBar();
   for (let k = 0; k < 3; k++) await awardVia(3, 'Teamwork');
   await sleep(700);
-  ok(cls().goal.reached && [...d.querySelectorAll('.celebrate')].some(c => c.textContent.includes('CLASS GOAL REACHED')), 'filling the bar: "CLASS GOAL REACHED!"');
+  ok(cls().goal.reached && [...d.querySelectorAll('.celebrate')].some(c => c.textContent.includes('Class goal reached')), 'filling the bar: "Class goal reached!"');
 
   // ---------------- checkpoints
   w.location.hash = '#/world'; await sleep(200);
@@ -80,7 +80,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log(
   const earned = d.querySelector('.card-xp-num').textContent;
   ok(/^\+\d+ XP$/.test(earned), `checkpoint card shows the XP the class earned this lesson (${earned})`);
   click([...d.querySelectorAll('.modal-actions button')].find(x => x.textContent.includes('Lesson done'))); await sleep(60);
-  ok(d.querySelector('#modalTitle').textContent === 'DID WE GET THERE?', 'Lesson done → mark each goal');
+  ok(d.querySelector('#modalTitle').textContent === 'Did we get there?', 'Lesson done → mark each goal');
   d.querySelectorAll('.modal .goal-row').forEach(r => click(r.querySelectorAll('button')[2])); await sleep(30);
   const xps = cls().teams.map(t => t.xp);
   click([...d.querySelectorAll('.modal-actions button')].find(x => x.textContent.includes('Back to the map'))); await sleep(1700);
@@ -93,7 +93,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log(
 
   // ---------------- teacher tools
   st.teacherMode = true; w.PixelearnQuest.render(); await sleep(60);
-  click([...d.querySelectorAll('.top-tools .hud-btn')].find(x => x.textContent.includes('Teacher desk'))); await sleep(40);
+  click([...d.querySelectorAll('#side button')].find(x => x.textContent.includes('Teacher desk'))); await sleep(40);
   ok([...d.querySelectorAll('.desk-tile strong')].map(x => x.textContent).join('|') === 'Appearance|Teams and classes|Behaviour points|Reward shop|Class goal|Maps|Sound and music|Backup', 'teacher desk: appearance, teams, points, shop, goal, maps, sound, backup');
   click([...d.querySelectorAll('.desk-tile')].find(x => x.textContent.includes('Behaviour points'))); await sleep(60);
   click([...d.querySelectorAll('.modal .btn')].find(x => x.textContent.includes('Add'))); await sleep(30);
@@ -104,7 +104,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log(
   ok([...d.querySelectorAll('.modal .reason')].some(x => x.textContent.includes('Homework done') && x.textContent.includes('+2')), 'a new reason ("Homework done", +2) appears in the points picker');
   key('Escape'); await sleep(120);
   const ids = cls().teams.map(t => t.id), coins = cls().teams.map(t => t.coins);
-  click([...d.querySelectorAll('.top-tools .hud-btn')].find(x => x.textContent.includes('Teacher desk'))); await sleep(40);
+  click([...d.querySelectorAll('#side button')].find(x => x.textContent.includes('Teacher desk'))); await sleep(40);
   click([...d.querySelectorAll('.desk-tile')].find(x => x.textContent.includes('Teams and classes'))); await sleep(60);
   d.querySelector('.modal .team-row .name-in').value = 'Lions';
   click([...d.querySelectorAll('.modal-actions button')].find(x => x.textContent === 'Save')); await sleep(120);

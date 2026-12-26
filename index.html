@@ -3,21 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pixelearn Quest</title>
+    <title>Pixelearn</title>
     <meta name="description" content="A gamified classroom-management app: team points, ranks, badges, a reward shop and classroom tools, on a pixel-art journey through the school year.">
     <link rel="icon" href="assets/favicon.png">
     <link rel="stylesheet" href="assets/vendor/fonts/fonts.css">
     <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="styles/quest-map.css">
     <link rel="stylesheet" href="styles/looks.css">
+    <link rel="stylesheet" href="styles/shell.css">
+    <link rel="stylesheet" href="styles/home.css">
 </head>
 <body>
-    <div id="splash" aria-hidden="true"><img src="assets/heart.png" alt=""><span>PIXELEARN</span></div>
-    <a class="skip" href="#app">Skip to the map</a>
-    <header id="topbar" class="topbar"></header>
+    <div id="splash" aria-hidden="true"><img src="assets/heart.png" alt=""><span>Pixelearn</span></div>
+    <a class="skip" href="#app">Skip the menu</a>
+    <aside id="side" class="side" aria-label="Menu"></aside>
     <main id="app" tabindex="-1"></main>
     <footer id="teams" class="teams" aria-label="Teams and XP. Click a team to give 5 XP."></footer>
-    <noscript><p class="noscript">Pixelearn Quest needs JavaScript.</p></noscript>
+    <noscript><p class="noscript">Pixelearn needs JavaScript.</p></noscript>
 
     <!-- Libraries (bundled, no CDN: school Wi-Fi is unreliable) -->
     <script src="assets/vendor/js/confetti.browser.js"></script>
@@ -39,6 +41,8 @@
     <script src="scripts/slide-player.js"></script>
     <script src="scripts/quest-slides.js"></script>
     <script src="scripts/quest-remote.js"></script>
+    <script src="scripts/shell.js"></script>
+    <script src="scripts/home.js"></script>
     <script src="scripts/quest-map.js"></script>
 </body>
 </html>
